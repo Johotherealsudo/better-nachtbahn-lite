@@ -1,0 +1,6 @@
+{
+  "name": "nachtbahn",
+  "version": "1.0.0",
+  "description": "NACHTBAHN with the mod",
+  "main": "main.cjs"
+}

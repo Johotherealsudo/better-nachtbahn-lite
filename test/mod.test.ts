@@ -1,0 +1,30 @@
+import { expect, test } from "bun:test";
+import { existsSync, readFileSync } from "fs";
+const { patch, PATCHES } = require("../mod/patches.cjs");
+(globalThis as any).window = globalThis; await import("../mod/nb.js");
+const NB = (globalThis as any).NB, hosts = require("../mod/hosts.cjs"), k = (x: number) => x / 3.6;
+test("anchor missing or doubled stops the build", () => { const p = [{ area: "view", why: "x", find: "ab", put: "c" }]; expect(() => patch("zz", p)).toThrow(); expect(() => patch("abab", p)).toThrow(); expect(patch("ab$&", p)).toBe("c$&") });
+test("fov starts at 100 km/h", () => { NB.S.power = 1; expect(NB.fovAt(k(100))).toBe(0); expect(NB.fovAt(k(60))).toBe(0) });
+test("fov full at 300 km/h", () => { NB.S.power = 1; expect(NB.fovAt(k(300))).toBeCloseTo(12); expect(NB.fovAt(k(400))).toBeCloseTo(12) });
+test("neutral at 0 %", () => { NB.S.power = 0; for (let v = 0; v < 120; v += 7) { expect(NB.fovAt(v)).toBe(0); expect(NB.blur(v)).toBe(1); expect(NB.blurCap(v)).toBe(2); expect(NB.edgeAt(v)).toBe(.13); expect(NB.wind(v)).toBe(1); for (const a of [0, 1, 2]) expect(Math.abs(NB.shake(3.3, v, a))).toBe(0) } NB.S.power = 1 });
+test("each effect has its own slider", () => {
+  const all = () => [NB.fovAt(k(300)), NB.blur(k(300)), NB.edgeAt(k(300)), NB.wind(k(300)), Math.abs(NB.shake(3.3, k(300), 0))], base = all();
+  ["view", "blur", "edge", "wind", "shake"].forEach((n, i) => { NB.S = { power: 1, [n]: 0 }; all().forEach((x, j) => j == i ? expect(x).toBeLessThan(base[j]) : expect(x).toBeCloseTo(base[j])) });
+  NB.S = { power: 1, from: 200, full: 250 }; expect(NB.fovAt(k(200))).toBe(0); expect(NB.fovAt(k(250))).toBeCloseTo(12);
+  NB.S = { power: 1, from: 200, full: 150 }; expect(NB.fovAt(k(199))).toBe(0); expect(NB.fovAt(k(210))).toBeCloseTo(12);
+  NB.S = { power: 1.5, view: 2, edge: 2, wind: 2 }; expect(NB.fovAt(k(300))).toBe(30); expect(NB.edgeAt(k(300))).toBe(1); expect(NB.wind(k(300))).toBe(5.5); NB.S = { power: 1 };
+});
+test("hosts: SoundCloud and its login only", () => {
+  for (const u of ["https://soundcloud.com/discover", "https://secure.soundcloud.com/x", "https://accounts.google.com/o", "https://accounts.google.de/x"]) expect(hosts.page(u)).toBe(true);
+  for (const u of ["", "http://soundcloud.com/a", "https://soundcloud.com.evil.de/", "https://evilsoundcloud.com/", "https://accounts.google.evil.de/", "about:blank", "https://soundcloud.com@evil.de/", "javascript:alert(1)", "file:///etc/passwd", "app://game/index.html", "https://soundcloud.com:99/"]) expect(hosts.page(u)).toBe(false);
+  expect(hosts.popup("about:blank")).toBe(true); expect(hosts.popup("https://evil.de/")).toBe(false);
+  expect(hosts.cover("https://i1.sndcdn.com/a.jpg")).toBe("https://i1.sndcdn.com/a.jpg"); expect(hosts.cover("https://sndcdn.com.evil.de/a.jpg")).toBeNull();
+});
+test("ads: ads and trackers are blocked, music and login are not", () => {
+  const ad = require("../mod/engine.cjs").load(require("fs").readFileSync(import.meta.dir + "/../mod/rules.bin")), r = (url: string, resourceType: string, referrer = "https://soundcloud.com/") => ad({ url, resourceType, referrer });
+  for (const [u, t] of [["https://api-v2.soundcloud.com/audio-ads?x=1", "xhr"], ["https://securepubads.g.doubleclick.net/tag/js/gpt.js", "script"], ["https://www.google-analytics.com/analytics.js", "script"], ["https://telemetry.soundcloud.com/x", "xhr"]]) expect([u, r(u, t)]).toEqual([u, true]);
+  for (const [u, t] of [["https://api-v2.soundcloud.com/search?q=a", "xhr"], ["https://api-v2.soundcloud.com/media/soundcloud:tracks:1/x/stream/hls", "xhr"], ["https://cf-hls-media.sndcdn.com/media/0/1/a.128.mp3", "xhr"], ["https://i1.sndcdn.com/artworks-a-t500x500.jpg", "image"], ["https://a-v2.sndcdn.com/assets/0-abc.js", "script"], ["https://secure.soundcloud.com/web-auth", "subFrame"], ["https://api-auth.soundcloud.com/oauth/authorize", "xhr"], ["https://dwt.soundcloud.com/js", "xhr"], ["https://accounts.google.com/gsi/client", "script"]]) expect([u, r(u, t)]).toEqual([u, false]);
+  expect(r("https://www.google-analytics.com/analytics.js", "script", "https://accounts.google.com/")).toBe(false);
+});
+test("English only", () => { for (const f of ["nb.js", "main.cjs", "hosts.cjs", "patches.cjs", "bridge.cjs"]) expect(require("fs").readFileSync(import.meta.dir + "/../mod/" + f, "utf8")).not.toMatch(/[äöüßÄÖÜ]|Zur|lädt| ist | nicht /) });
+test("physics and traffic stay untouched", () => { for (const p of PATCHES) { expect(["view", "sound", "phone", "menu"]).toContain(p.area); expect(p.put).not.toMatch(/\bX\.\w+\s*[-+*\/]?=(?!=)/) } });
