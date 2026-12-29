@@ -1,7 +1,7 @@
 // Better Nachtbahn, desktop side: SoundCloud's website behind the mod's own music page, then the game's own main file.
 // Runs from resources/app, next to the game's own package, which the installer renamed to game.asar. The game's files are changed only in memory, while they are served.
 // The site gets no preload and no bridge. The mod reads its lists and presses its buttons, see site.cjs. It is seen only for signing in or when the player asks for it.
-const { app, BrowserWindow, clipboard, WebContentsView, dialog, ipcMain, net, protocol, session } = require('electron'), hosts = require('./hosts.cjs'), site = require('./site.cjs'), { createHash } = require('crypto'), fs = require('fs'), path = require('path');
+const { app, BrowserWindow, clipboard, shell, WebContentsView, dialog, ipcMain, net, protocol, session } = require('electron'), hosts = require('./hosts.cjs'), site = require('./site.cjs'), { createHash } = require('crypto'), fs = require('fs'), path = require('path');
 let isAd = null; // the ad blocker, loaded with the first opening of the menu
 const BASE = 'https://soundcloud.com', HOME = BASE + '/discover', SIZE = { width: 1280, height: 1500 }; // unseen it is tall, so it loads long lists
 let view = null, win = null, sent = '', cover = { from: '', data: '' }, timer = null;
@@ -77,6 +77,16 @@ ipcMain.handle('nb:sc', async (e, m) => {
   if (m.do == 'go') { const p = site.path(m.path); if (!p) return false; const now = view.webContents.getURL(); if (now == BASE + p) return true; if (!now.startsWith(BASE + '/') || !await run(site.go(p))) view?.webContents.loadURL(BASE + p).catch(() => {}); return true }
   if (m.do == 'press') return press(String(m.n)); if (m.do == 'seek') { const r = await run(site.seek(m.k)); setTimeout(read, 250); return r }
   const code = { more: site.more, play: site.play(m.id), playTop: site.playTop, login: site.login, said: site.said(m.id), queue: site.queue(m.id, String(m.what)), queueOff: site.queueOff }; return Object.hasOwn(code, m.do) ? run(code[m.do]) : null;
+});
+
+// ---- Spotify: its own app plays, Windows says what; spotify.cjs keeps the helper that asks ----
+const spotify = require('./spotify.cjs')(x => send('nb:spotify', x));
+app.on('will-quit', () => spotify.stop());
+ipcMain.handle('nb:sp', async (e, m) => {
+  if (!isGame(e) || !m) return null; mine(e);
+  if (m.do == 'start') return spotify.start(); if (m.do == 'stop') { spotify.stop(); return true }
+  if (m.do == 'open') { const words = String(m.words || '').slice(0, 80).trim(); try { await app.getApplicationInfoForProtocol('spotify://'); await shell.openExternal(words ? 'spotify:search:' + encodeURIComponent(words) : 'spotify:'); return true } catch { return false } }
+  return spotify.tell(m.do, m.k);
 });
 
 require('./signal.cjs').install(ipcMain, isGame, (ch, x) => { for (const w of BrowserWindow.getAllWindows()) if (w.webContents.getURL().startsWith('app://game/index.html')) w.webContents.send(ch, x) }, t => clipboard.writeText(t));

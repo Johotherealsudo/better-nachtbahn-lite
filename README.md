@@ -1,6 +1,6 @@
 # Better Nachtbahn
 
-An unofficial mod for [NACHTBAHN](https://motatodev.itch.io/nachtbahn) by MotatoDev, made for version 1.5.0 on Windows. It makes speed feel fast, brings SoundCloud onto the phone on your handlebar and lets you ride online with up to 3 friends.
+An unofficial mod for [NACHTBAHN](https://motatodev.itch.io/nachtbahn) by MotatoDev, made for version 1.5.0 on Windows. It makes speed feel fast, brings SoundCloud and Spotify onto the phone on your handlebar and lets you ride online with up to 3 friends.
 
 ![Riding with a song on the phone](docs/ride.jpg)
 
@@ -26,6 +26,7 @@ One click: Start menu, **Uninstall Better Nachtbahn**. It is also in the Windows
 - **Speed feel, advanced**: one slider for every effect, and the speeds where they start and are full.
 - **Dusk sky and Night sky** (Settings, Game, Colour): eight skies from Golden hour to Milky Way, or your own 360° panorama. Light, haze and reflections follow the sky. It can be turned and made brighter or darker. By night every sky is dimmed to the dark. A preview beside the settings shows every sky as you choose.
 - **Music** in the main and pause menu, or F8 while riding, opens the mod's own SoundCloud page: search with filters, Discover, Charts, your feed, likes, playlists, albums, stations, follows and history, with mouse, keyboard or controller. Songs have their own page with comments and related songs, artists have theirs with all their music. Like, repost, follow, Next up, stations and copying a link work right there; adding to a playlist and writing a comment open SoundCloud's own page. Songs play only when you are signed in; you sign in on SoundCloud's own page.
+- **Spotify** (Music, Spotify): your own Spotify app plays on this PC, the phone shows its cover, title and artist, and the song buttons work. You pick songs in the Spotify app or on your real phone, with this PC as the device. Search, playlists, likes and the volume stay in Spotify. The mod needs no Spotify login.
 - **The phone** shows the song while you ride, in the look you choose under Music, Phone display: cover, full cover, a turning record, big text, map and song, or only the map. Nine colours, one of them taken from the cover, and four backgrounds. Without a song it shows the map.
 - **Song buttons**: next, previous and pause on the controller (RB, LB and Y at first) and on the keyboard (N, B and V). Change them in Settings, Controls. With the manual gearbox RB and LB change gear and the cross skips songs.
 - **Volume**: SoundCloud follows Master volume and Mute, and has its own slider in Settings, Audio.
@@ -73,10 +74,10 @@ There is no game server. The host's PC runs the ride and the others connect stra
 
 The installer puts the folder `mod` into the game as `resources\app`, renames the game's `app.asar` to `game.asar` and flips three of [Electron's switches](https://www.electronjs.org/docs/latest/tutorial/fuses) in `NACHTBAHN.exe`: load that folder, allow it, and encrypt cookies. The content of the game's package is never changed. The mod changes the code in memory while the game starts, see [patches.cjs](mod/patches.cjs). The skies are painted by a shader, see [sky.js](mod/sky.js). Multiplayer is WebRTC, see [mp.js](mod/mp.js) and [signal.cjs](mod/signal.cjs). This repository holds no game files.
 
-SoundCloud's website runs in its own sandbox, unseen behind the music page. The mod reads its lists and what is playing, presses its buttons and scales its volume, see [site.cjs](mod/site.cjs). It uses no key and no login of its own and never sees your password. When SoundCloud changes its website a list may stay empty until the mod is updated; **SoundCloud website** on the page always opens the original.
+SoundCloud's website runs in its own sandbox, unseen behind the music page. The mod reads its lists and what is playing, presses its buttons and scales its volume, see [site.cjs](mod/site.cjs). It uses no key and no login of its own and never sees your password. For Spotify the mod asks Windows what is playing, through the same media controls as on the lock screen, see [spotify.ps1](mod/spotify.ps1). It never talks to Spotify's servers. When SoundCloud changes its website a list may stay empty until the mod is updated; **SoundCloud website** on the page always opens the original.
 
 Work on it: `bun install`, `bun test`. `bun adblock.ts --fetch` renews the ad lists. To try it, run `install.ps1` from your copy.
 
 ## Licence
 
-The mod's own code is [MIT](LICENSE). Parts by others are listed in [THIRD-PARTY.md](THIRD-PARTY.md). NACHTBAHN belongs to MotatoDev, SoundCloud to SoundCloud. Neither has anything to do with this mod.
+The mod's own code is [MIT](LICENSE). Parts by others are listed in [THIRD-PARTY.md](THIRD-PARTY.md). NACHTBAHN belongs to MotatoDev, SoundCloud to SoundCloud and Spotify to Spotify. None of them has anything to do with this mod.

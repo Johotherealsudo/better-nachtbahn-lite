@@ -14,9 +14,9 @@
     // the mod's part of the game's Credits page, above the game's own
     credits: () => `<div id="nbcred"><p class="t">Better Nachtbahn</p><p>Version ${NB.version || ''}, an unofficial mod by Johotherealsudo. Free on github.com/Johotherealsudo/better-nachtbahn, the mod's own code under the MIT licence.</p>
       <h3>The game</h3><p>NACHTBAHN is made by MotatoDev and belongs to MotatoDev: motatodev.itch.io/nachtbahn. Without it there would be nothing to make better. MotatoDev has nothing to do with this mod.</p>
-      <h3>New in the mod</h3><p>Speed feel, dusk and night skies, SoundCloud on the phone, multiplayer for four and the computer riders.</p>
+      <h3>New in the mod</h3><p>Speed feel, dusk and night skies, SoundCloud and Spotify on the phone, multiplayer for four and the computer riders.</p>
       <h3>Parts by others</h3><p>Ad blocker: @ghostery/adblocker, Mozilla Public License 2.0 (github.com/ghostery/adblocker). Its lists: EasyList, EasyPrivacy and EasyList Germany by The EasyList authors (easylist.to), Creative Commons Attribution-ShareAlike 3.0.</p>
-      <p>Music comes from SoundCloud, which belongs to SoundCloud and has nothing to do with this mod. The songs belong to their artists.</p></div><h3 class="nbgame">The game's own credits</h3>`,
+      <p>Music comes from SoundCloud or from the player's own Spotify app. Both belong to their owners and have nothing to do with this mod. The songs belong to their artists.</p></div><h3 class="nbgame">The game's own credits</h3>`,
     // extra degrees of view
     fovAt: v => Math.min(30, 12 * part(v, 'view')),
     fovNow: 0, fovT: 0,
@@ -53,7 +53,7 @@
   };
   let wait = null;
   NB.padRows = panel => Object.entries(SONG).map(([k, [n]]) => ({ k, t: 'act', n, v: () => BUTTON[NB.G[k]] || 'Not set', f: () => listen(k, panel),
-    d: () => 'Press Enter, then the new button on the controller. Works while riding, for SoundCloud and your own files.' + ([4, 5].includes(NB.G[k]) ? ' With the manual gearbox RB and LB change gear, and the cross skips songs.' : '') }));
+    d: () => 'Press Enter, then the new button on the controller. Works while riding, for SoundCloud, Spotify and your own files.' + ([4, 5].includes(NB.G[k]) ? ' With the manual gearbox RB and LB change gear, and the cross skips songs.' : '') }));
   function listen(k, panel) {
     done(); const there = [...navigator.getGamepads?.() || []].some(p => p && p.buttons.length > 9); // one that sleeps shows up with its first press
     const el = panel.rows[k].el; el.classList.add('wait'); el.querySelector('output').textContent = 'Press a button'; panel.say(there ? 'Press the new button on the controller, or Esc to keep the old one.' : 'No controller found yet. Connect it and press the new button, or Esc to keep the old one.');
@@ -70,10 +70,14 @@
   try { const o = JSON.parse(localStorage.getItem('nachtbahn.mod')); if (o && isFinite(o.power)) NB.old = clamp(+o.power, 0, 1.5); localStorage.removeItem('nachtbahn.mod') } catch {}
 
   const api = window.nbmod;
-  // next, prev or play; true when SoundCloud has a song, otherwise the player's own files are meant
-  NB.song = s => { if (!NB.on) return false; api?.nav(s); return true };
+  // which app plays: SoundCloud inside the game, or the Spotify app on this PC. The other one is paused
+  const spotify = () => NB.G.nbSrc == 'sp'; let sp = null, songs = { sc: null, sp: null };
+  NB.source = to => { if (NB.G.nbSrc == to) return; const other = songs[to == 'sp' ? 'sc' : 'sp']; if (other && !other.paused) to == 'sp' ? api?.nav('play') : api?.sp({ do: 'pause' }); NB.G.nbSrc = to; NB.save(); follow(); NB.musicHeard({}) };
+  const follow = () => { const on = spotify(); if (on === sp || !on && sp === null) return; sp = on; if (on) api?.sp({ do: 'start' }); else setTimeout(() => { if (!spotify()) { songs.sp = null; api?.sp({ do: 'stop' }) } }, 1500); tell(songs[on ? 'sp' : 'sc'] || { title: '' }) };
+  // next, prev or play; true when a song is there, otherwise the player's own files are meant
+  NB.song = s => { if (!NB.on) return false; spotify() ? api?.sp({ do: s }) : api?.nav(s); return true };
   // SoundCloud follows Master volume, Mute and its own slider
-  let vol = -1; setInterval(() => { const k = NB.vol(); if (k !== vol) api?.vol(vol = k) }, 100);
+  let vol = -1; setInterval(() => { const k = NB.vol(); if (k !== vol) api?.vol(vol = k); follow() }, 100);
   addEventListener('pointerdown', () => done(), true); addEventListener('blur', () => done());
   // registered before the game's own listeners: while the page is open no key reaches the game
   for (const type of ['keydown', 'keyup', 'keypress']) addEventListener(type, e => {
@@ -81,16 +85,17 @@
     if (wait) { e.preventDefault(); e.stopImmediatePropagation(); if (type == 'keydown' && !e.repeat) done(); return }
     if (!NB.musicOpen()) return; e.stopImmediatePropagation(); if (type == 'keydown') NB.musicKey(e)
   }, true);
-  // the song as the website tells it
+  // the song as the website or the Spotify app tells it
   const css = '#nbcred .t{font-size:30px;font-weight:600;line-height:1.2;color:#fff;margin:0 0 6px}#menu .cred .nbgame{font-size:22px;margin:30px 0 8px;padding-top:22px;border-top:1px solid #ffffff2e}';
   addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = css; document.head.append(st) });
   api?.onClose(() => NB.musicShow(false));
-  api?.onState(NB.heard = x => {
-    if (x.title !== undefined) {
-      const was = NB.now; NB.now = x.title ? { title: String(x.title), artist: String(x.artist || ''), paused: !!x.paused, href: x.href || '', pos: +x.pos || 0, dur: +x.dur || 0, liked: !!x.liked, shuffle: !!x.shuffle, repeat: x.repeat || '' } : null; const now = NB.now;
+  const tell = x => {
+      const was = NB.now; NB.now = x.title ? { title: String(x.title), artist: String(x.artist || ''), paused: !!x.paused, href: x.href || '', pos: +x.pos || 0, dur: +x.dur || 0, liked: !!x.liked, shuffle: !!x.shuffle, repeat: x.repeat || '', off: x.off || [] } : null; const now = NB.now;
       const a = now && x.cover || ''; if (a != NB.art) { NB.art = a; NB.setCover(null); if (a) { const i = new Image(); i.onload = () => { if (NB.art == a) { NB.setCover(i); NB.paint(); NB.musicHeard({}) } }; i.src = a } }
       if (now && !now.paused) { if (!was || was.paused) NB.hush(); if (was?.title != now.title) NB.title(now) } NB.paint();
-    }
-    NB.musicHeard(x);
+  };
+  api?.onState(NB.heard = x => {
+    if (x.title !== undefined) { const was = songs.sc; songs.sc = x.title ? x : null; if (spotify() && x.title && !x.paused && was?.paused !== false) NB.source('sc'); else if (!spotify()) tell(x) } NB.musicHeard(x);
   });
+  api?.onSpotify(NB.heardSpotify = x => { songs.sp = x.title ? x : null; NB.spotify = x.broken ? 'broken' : x.none ? 'none' : 'there'; if (spotify()) tell(x); NB.musicHeard({ spotify: true }) });
 })();

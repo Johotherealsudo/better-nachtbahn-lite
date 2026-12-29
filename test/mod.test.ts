@@ -79,3 +79,10 @@ test("computer riders keep off each other and do not finish as one block", () =>
   }
   expect(spread.sort((a, b) => a - b)[6]).toBeGreaterThan(.35); // the usual ride, seconds between first and last
 });
+
+test("Spotify: the helper's lines become news, anything else is dropped", () => {
+  const { news } = require("../mod/spotify.cjs"), s = { song: null, cover: "" };
+  expect(news("nonsense", s)).toBe(null); expect(news('{"art":"/9j/AAAA"}', s)).toBe(null);
+  expect(news('{"title":"A","artist":"B","paused":false,"pos":3,"dur":9,"shuffle":true,"repeat":"one","canShuffle":true}', s)).toEqual({ title: "A", artist: "B", paused: false, pos: 3, dur: 9, shuffle: true, repeat: "one", off: ["repeat"], cover: "data:image/jpeg;base64,/9j/AAAA" });
+  expect(news('{"art":"<script>"}', s).cover).toBe(""); expect(news('{"none":true}', s)).toEqual({ none: true, title: "" });
+});

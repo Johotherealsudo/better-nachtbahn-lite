@@ -9,7 +9,7 @@
   const icon = n => { const N = 'http://www.w3.org/2000/svg', s = document.createElementNS(N, 'svg'), p = document.createElementNS(N, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICON[n]); s.append(p); return s };
   const face = (b, n, label) => { if (b.dataset.i != n) { b.dataset.i = n; b.replaceChildren(icon(n)) } b.title = label; b.setAttribute('aria-label', label) };
   // name, address, needs a login
-  const LOOK = 'look', QUEUE = 'queue', TABS = [['Discover', '/discover'], ['Charts', '/charts/top'], ['Feed', '/feed', 1], ['Likes', '/you/likes', 1], ['Playlists', '/you/sets', 1], ['Albums', '/you/albums', 1], ['Stations', '/you/stations', 1], ['Following', '/you/following', 1], ['History', '/you/history', 1], ['Next up', QUEUE]], FIND = [['Everything', ''], ['Songs', 'sounds'], ['Playlists', 'sets'], ['Albums', 'albums'], ['Artists', 'people']];
+  const LOOK = 'look', SPOT = 'spotify', QUEUE = 'queue', TABS = [['Discover', '/discover'], ['Charts', '/charts/top'], ['Feed', '/feed', 1], ['Likes', '/you/likes', 1], ['Playlists', '/you/sets', 1], ['Albums', '/you/albums', 1], ['Stations', '/you/stations', 1], ['Following', '/you/following', 1], ['History', '/you/history', 1], ['Next up', QUEUE]], FIND = [['Everything', ''], ['Songs', 'sounds'], ['Playlists', 'sets'], ['Albums', 'albums'], ['Artists', 'people']];
   // the pages of an artist and of a song, and the filters of the song search
   const ARTIST = [['All', ''], ['Popular', '/popular-tracks'], ['Songs', '/tracks'], ['Albums', '/albums'], ['Playlists', '/sets'], ['Reposts', '/reposts'], ['Follows', '/following']], SONG = [['Song', ''], ['Related songs', '/recommended'], ['In albums', '/albums'], ['In playlists', '/sets']];
   const WHEN = [['any time', ''], ['past day', 'last_day'], ['past week', 'last_week'], ['past month', 'last_month'], ['past year', 'last_year']], LONG = [['any', ''], ['under 2 min', 'short'], ['2 to 10 min', 'medium'], ['10 to 30 min', 'long'], ['over 30 min', 'epic']];
@@ -37,7 +37,7 @@
 
   let root, nav, listE, kindsE, findE, siteE, foot, open = false, rode = false, web = false, login = false, started = false, user = null, failed = '';
   // at: the page shown; trail: the ones Back returns to; data: the list as SoundCloud last gave it, known: its mark
-  let menu = null, toastE, gone = 0, at = { path: '/discover', kind: 'sounds', words: '', when: 0, long: 0 }, trail = [], data = null, known = '', asked = 0, moreAt = 0, looks = [], drag = false;
+  let shownSp = '', menu = null, toastE, gone = 0, at = { path: '/discover', kind: 'sounds', words: '', when: 0, long: 0 }, trail = [], data = null, known = '', asked = 0, moreAt = 0, looks = [], drag = false;
   const mine = p => TABS.some(t => t[2] && t[1] == p), closed = () => user === false && mine(at.path), finding = () => at.path.startsWith('/search'), near = p => NB.near(p, ARTIST, SONG);
 
   // ---- opening and closing: opened while riding, closing rides on; opened from a menu, closing returns there ----
@@ -53,10 +53,10 @@
   const signIn = () => { login = true; site(true); setTimeout(() => login && api?.sc({ do: 'login' }), 400) }, signed = f => user === false ? signIn() : f();
 
   // ---- going through SoundCloud ----
-  function load() { data = null; known = ''; moreAt = 0; asked = performance.now(); shut(); if (at.path != QUEUE) api?.sc({ do: 'queueOff' }); if (at.path != LOOK && at.path != QUEUE && !closed()) api?.sc({ do: 'go', path: at.path }); draw() }
+  function load() { data = null; known = ''; moreAt = 0; asked = performance.now(); shut(); if (at.path != QUEUE) api?.sc({ do: 'queueOff' }); if (at.path != LOOK && at.path != SPOT && at.path != QUEUE && !closed()) api?.sc({ do: 'go', path: at.path }); draw() }
   function go(next, keep = true) { if (keep) { trail.push(at); if (trail.length > 40) trail.shift() } at = { ...at, words: '', when: 0, long: 0, ...next }; findE.input.value = at.words; load(); listE.scrollTop = 0 }
   const search = (words, kind, when = 0, long = 0) => go({ path: `/search${kind && '/' + kind}?q=${encodeURIComponent(words).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16))}${kind == 'sounds' && when ? '&filter.created_at=' + WHEN[when][1] : ''}${kind == 'sounds' && long ? '&filter.duration=' + LONG[long][1] : ''}`, kind, words, when, long }, !finding());
-  const back = () => { const t = trail.pop(); if (t) go(t, false); return !!t }, press = n => api?.sc({ do: 'press', n });
+  const spot = () => NB.G.nbSrc == 'sp', back = () => { const t = trail.pop(); if (t) go(t, false); return !!t }, press = n => spot() ? api?.sp({ do: n }) : api?.sc({ do: 'press', n });
   const again = () => { failed = ''; asked = performance.now(); api?.sc({ do: 'again' }); draw() };
 
   // ---- what can be done with a song, a playlist or an artist ----
@@ -66,6 +66,14 @@
   async function act(x, what) {
     const page = at, r = await api?.sc({ do: 'act', id: x.id || 0, what }); if (page !== at || !open) return; if (!r) return toast('SoundCloud does not offer that here'); if (what == 'station') return go({ path: r.path }); if (what == 'playlist') return site(true);
     const k = what == 'repost' ? 'reposted' : 'on', was = what != 'queue' && !!x[k]; if (what != 'queue') { x[k] = !was; draw() } toast(DONE[what][was ? 1 : 0]);
+  }
+  // ---- Spotify: the app on this PC plays, this page shows and steers it ----
+  const openApp = async words => { if (await api?.sp({ do: 'open', words }) === false) toast('The Spotify app is not on this PC') };
+  function spotify() {
+    const s = spot() ? NB.now : null, T = el('div', 'top'), r = el('div'), b = el('div', 'acts'), add = (cls, n, f) => { const e = btn(cls, n, f); e.dataset.f = 'sp' + b.children.length; b.append(e) }, had = listE.contains(document.activeElement) && document.activeElement.dataset.f;
+    const head = s ? s.title : !spot() ? 'Play with Spotify' : NB.spotify == 'broken' ? 'Windows does not answer' : NB.spotify == 'there' ? 'Spotify is ready' : 'Spotify is not open', text = s ? s.artist : !spot() ? 'Your Spotify app plays, the phone shows the song and your song buttons work.' : NB.spotify == 'broken' ? 'The mod could not ask Windows about Spotify. Choose Spotify again to try once more.' : NB.spotify == 'there' ? 'Pick a song in the Spotify app, then come back.' : 'Open the app and start a song.';
+    r.append(el('h2', '', head), el('p', '', text)); if (!spot()) add('solid', 'Use Spotify', () => { NB.source('sp'); draw() }); add(spot() ? 'solid' : 'plain', 'Open the Spotify app', () => openApp('')); if (spot()) add('plain', 'Use SoundCloud', () => { NB.source('sc'); draw() }); r.append(b);
+    let pic = el('span', 'none'); if (s && NB.art) { pic = el('img'); pic.alt = ''; pic.src = NB.art } T.append(pic, r); listE.replaceChildren(T, el('p', 'about', 'Search, playlists, likes and the volume stay in the Spotify app. You can also pick songs on your real phone: in Spotify, choose this PC as the device.\nStart a song on SoundCloud and the phone goes back to SoundCloud.')); if (had) [...listE.querySelectorAll('[data-f]')].find(e => e.dataset.f == had)?.focus({ preventScroll: true });
   }
   const copy = p => { api?.sc({ do: 'copy', path: p }); toast('Link copied') };
   function more(x, from) {
@@ -94,7 +102,7 @@
   function cover(u, size) { if (!u) return el('span', 'none'); const i = el('img'); i.loading = 'lazy'; i.alt = ''; i.src = '/nbcover?u=' + encodeURIComponent(u.replace(/-(t\d+x\d+|large|small|badge)(?=\.\w+$)/, '-' + size)); return i }
   function draw() {
     const path = at.path; for (const b of nav.querySelectorAll('[data-p]')) b.setAttribute('aria-current', b.dataset.p == path); chips();
-    findE.form.hidden = path == LOOK; findE.back.hidden = !trail.length; nav.querySelector('.in').hidden = user !== false; if (path == LOOK) return phone(); looks = [];
+    findE.form.hidden = path == LOOK; findE.back.hidden = !trail.length; nav.querySelector('.in').hidden = user !== false || path == SPOT; if (document.activeElement !== findE.input || !findE.input.value) findE.input.placeholder = path == SPOT ? 'Search in the Spotify app' : 'Search SoundCloud'; findE.input.setAttribute('aria-label', findE.input.placeholder); if (path == LOOK) return phone(); looks = []; if (path == SPOT) return spotify();
     const say = (text, ...l) => { const n = el('div', 'note', text); if (l.length) n.append(el('br'), ...l); listE.replaceChildren(n) }, original = () => btn('plain', 'Open the SoundCloud website', () => site(true));
     if (failed) return say(failed, btn('solid', 'Try again', again));
     if (closed()) return say('Sign in to SoundCloud to see this. You sign in on SoundCloud’s own page, the mod never sees your password.', btn('solid', 'Sign in', signIn));
@@ -116,7 +124,7 @@
   }
   // asks for the list while the page is open; only a changed one comes back
   let asking = false; async function tick() {
-    if (!open || web || asking || !api || at.path == LOOK || closed() || failed) return; const want = at; asking = true;
+    if (!open || web || asking || !api || at.path == LOOK || at.path == SPOT || closed() || failed) return; const want = at; asking = true;
     try { const r = await api.sc({ do: 'list', have: known, view: at.path == QUEUE ? QUEUE : '' }); if (r && want === at) { if (r.key != known) { known = r.key; data = r.list; draw() } else if (!data?.items.length && performance.now() - asked > 15000 && !listE.querySelector('button')) draw() } } catch {} asking = false;
     if (at.path != QUEUE && (data?.items.length || data?.top?.said?.length) && data.items.length < 300 && (data.top?.said?.length || 0) < 300 && listE.scrollTop + listE.clientHeight > listE.scrollHeight - 900 && performance.now() - moreAt > 1500) { moreAt = performance.now(); api.sc({ do: 'more' }) }
   }
@@ -136,14 +144,14 @@
   // ---- the player along the bottom ----
   function player() {
     const s = NB.now, f = foot, art = s && NB.art || ''; const name = (e, text, p) => { const k = text + p; if (e.dataset.n == k) return; e.dataset.n = k; e.replaceChildren(p ? btn('', text, () => go({ path: p })) : text) }; name(f.t, s ? s.title : 'No song yet', s?.href || ''); name(f.a, s ? s.artist : 'Pick one, it plays on while you ride', s?.href ? '/' + s.href.split('/')[1] : ''); if (document.activeElement !== f.vol) f.vol.value = NB.G?.nbVol ?? 1; if (f.src !== art) { f.src = art; f.img.hidden = !art; f.none.hidden = !!art; if (art) f.img.src = art }
-    face(f.play, s && !s.paused ? 'pause' : 'play', s && !s.paused ? 'Pause' : 'Play'); f.like.hidden = !s; f.like.classList.toggle('on', !!s?.liked); face(f.like, 'like', s?.liked ? 'Remove the like' : 'Like'); f.shuffle.classList.toggle('on', !!s?.shuffle); face(f.shuffle, 'shuffle', s?.shuffle ? 'Shuffle: on' : 'Shuffle: off'); f.repeat.classList.toggle('on', !!s?.repeat); f.repeat.classList.toggle('one', s?.repeat == 'one'); face(f.repeat, 'repeat', 'Repeat: ' + (s?.repeat == 'one' ? 'this song' : s?.repeat || 'off'));
-    for (const b of [f.play, f.next, f.prev, f.shuffle, f.repeat]) b.disabled = !s; f.at.disabled = !s?.dur; if (!drag) f.at.value = s?.dur ? s.pos / s.dur : 0; f.from.textContent = s?.dur ? NB.time(drag ? f.at.value * s.dur : s.pos) : ''; f.to.textContent = s?.dur ? NB.time(s.dur) : '';
+    face(f.play, s && !s.paused ? 'pause' : 'play', s && !s.paused ? 'Pause' : 'Play'); f.like.hidden = !s || spot(); f.vol.disabled = spot(); f.like.classList.toggle('on', !!s?.liked); face(f.like, 'like', s?.liked ? 'Remove the like' : 'Like'); f.shuffle.classList.toggle('on', !!s?.shuffle); face(f.shuffle, 'shuffle', s?.shuffle ? 'Shuffle: on' : 'Shuffle: off'); f.repeat.classList.toggle('on', !!s?.repeat); f.repeat.classList.toggle('one', s?.repeat == 'one'); face(f.repeat, 'repeat', 'Repeat: ' + (s?.repeat == 'one' ? 'this song' : s?.repeat || 'off'));
+    for (const b of [f.play, f.next, f.prev, f.shuffle, f.repeat]) b.disabled = !s || b === f.shuffle && !!s.off?.includes('shuffle') || b === f.repeat && !!s.off?.includes('repeat'); f.at.disabled = !s?.dur; if (!drag) f.at.value = s?.dur ? s.pos / s.dur : 0; f.from.textContent = s?.dur ? NB.time(drag ? f.at.value * s.dur : s.pos) : ''; f.to.textContent = s?.dur ? NB.time(s.dur) : '';
     if (at.path != QUEUE) for (const r of listE.querySelectorAll('.row[data-h]')) r.classList.toggle('now', !!s?.href && r.dataset.h == s.href); if (looks.length && open) preview();
   }
-  const seek = k => { api?.sc({ do: 'seek', k }); if (NB.now) { NB.now.pos = k * NB.now.dur; player() } };
+  const seek = k => { spot() ? api?.sp({ do: 'seek', k }) : api?.sc({ do: 'seek', k }); if (NB.now) { NB.now.pos = k * NB.now.dur; player() } };
   // news from the website: an error, a fresh start, who is signed in, the song
   NB.musicHeard = x => {
-    if (!root) return; if (x.error) { failed = x.error; siteE.textContent = x.error; if (open) draw(); return } if (x.ready) { siteE.textContent = ''; const f = failed; failed = ''; if (f || at.path != '/discover' && !web) load(); return }
+    if (!root) return; if (x.spotify || !Object.keys(x).length) { const k = JSON.stringify([NB.G.nbSrc, NB.spotify, NB.now?.title, NB.now?.artist, NB.art.length]); if (open && at.path == SPOT && k != shownSp) { shownSp = k; draw() } if (open) player(); return } if (x.error) { failed = x.error; siteE.textContent = x.error; if (open) draw(); return } if (x.ready) { siteE.textContent = ''; const f = failed; failed = ''; if (f || at.path != '/discover' && !web) load(); return }
     if (typeof x.user == 'boolean' && x.user !== user) { const out = user === false; user = x.user; if (user && login) { login = false; if (web) site(false) } else if (user && out && mine(at.path)) load(); else if (open) draw() } if (open) player();
   };
 
@@ -177,9 +185,9 @@
 
   function build() {
     const st = el('style'); st.textContent = css; document.head.append(st); root = el('div'); root.id = 'nb'; root.tabIndex = -1; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Music');
-    nav = el('nav'); nav.append(el('b', '', 'Music')); for (const [n, path] of [...TABS, ['Phone display', LOOK]]) { const b = btn('', n, () => { trail = []; go({ path }, false) }); b.dataset.p = path; nav.append(b) }
+    nav = el('nav'); nav.append(el('b', '', 'Music')); for (const [n, path] of [...TABS, ['Spotify', SPOT], ['Phone display', LOOK]]) { const b = btn('', n, () => { trail = []; go({ path }, false) }); b.dataset.p = path; nav.append(b) }
     const inn = btn('low in', 'Sign in', signIn); inn.hidden = true; nav.append(el('i'), inn, btn('low', 'SoundCloud website', () => site(true)), btn('low', 'Return to game (F8)', () => show(false)));
-    const main = el('main'), input = el('input'); findE = { form: el('form', 'find'), input, back: btn('plain', '‹ Back', back) }; Object.assign(input, { type: 'search', placeholder: 'Search SoundCloud', autocomplete: 'off', spellcheck: false, maxLength: 80 }); input.setAttribute('aria-label', 'Search SoundCloud'); const s = btn('solid', 'Search', null); s.type = 'submit'; findE.form.append(findE.back, input, s); findE.form.onsubmit = e => { e.preventDefault(); const w = input.value.trim(); if (w) search(w, at.kind) };
+    const main = el('main'), input = el('input'); findE = { form: el('form', 'find'), input, back: btn('plain', '‹ Back', back) }; Object.assign(input, { type: 'search', placeholder: 'Search SoundCloud', autocomplete: 'off', spellcheck: false, maxLength: 80 }); input.setAttribute('aria-label', 'Search SoundCloud'); const s = btn('solid', 'Search', null); s.type = 'submit'; findE.form.append(findE.back, input, s); findE.form.onsubmit = e => { e.preventDefault(); const w = input.value.trim(); if (at.path == SPOT) openApp(w); else if (w) search(w, at.kind) };
     kindsE = el('div', 'kinds'); listE = el('div', 'list'); main.append(findE.form, kindsE, listE);
     const f = foot = { img: el('img'), none: el('span', 'none'), t: el('span', 't'), a: el('span', 'a'), at: el('input'), vol: el('input'), from: el('output'), to: el('output') }; for (const [n, l] of [['like', 'Like'], ['shuffle', 'Shuffle'], ['prev', 'Previous song'], ['play', 'Play'], ['next', 'Next song'], ['repeat', 'Repeat']]) f[n] = ico(n, l, () => press(n)); f.play.classList.add('big');
     const box = (cls, ...l) => { const e = el('div', cls); e.append(...l); return e }, bar = el('footer'); f.img.alt = ''; f.img.hidden = true; f.src = ''; Object.assign(f.at, { type: 'range', min: 0, max: 1, step: .001, value: 0 }); f.at.setAttribute('aria-label', 'Song position'); f.at.oninput = () => { drag = true; player() }; f.at.onchange = () => { drag = false; seek(+f.at.value) };
