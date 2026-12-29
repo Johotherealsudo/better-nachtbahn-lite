@@ -33,26 +33,26 @@
   };
 
   // ---- computer riders: moved by the host's game with the pull of a real bike, around the same traffic ----
-  const LEVEL = { Easy: { top: 52, pull: .78, bend: 7, split: false }, Normal: { top: 63, pull: .9, bend: 9, split: true }, Hard: { top: 74, pull: 1, bend: 11, split: true } }, NAMES = ['Nova', 'Kilo', 'Rico', 'Juna', 'Bolt', 'Mika'], LANE = 3.75;
+  const LEVEL = { Easy: { top: 52, pull: .78, bend: 7, split: false }, Normal: { top: 63, pull: .9, bend: 9, split: true }, Hard: { top: 74, pull: 1, bend: 11, split: true }, Insane: { top: 81, pull: 1, bend: 13, split: true, hand: 17, side: 8.5, nerve: 24, eyes: 80 } }, NAMES = ['Nova', 'Kilo', 'Rico', 'Juna', 'Bolt', 'Mika'], LANE = 3.75;
   const pullAt = v => Math.min(9, 351 / Math.max(v, 1) - .000607 * v * v); // m/s², measured on the player's own bike at full throttle
   let turn = Math.floor(Math.random() * 3);
   class Bot extends Rider {
     constructor(id, name, bike) { super(id, name); Object.assign(this, { bot: true, bike, want: LANE / 2, think: 0, skill: 1.03 - ((id * 2 + turn++) % 3) * .05 + Math.random() * .02, /* never two alike */ late: .15 + Math.random() * .35 }) }
     tick() {} // it is always where its own steps put it
-    put(s, u, v) { Object.assign(this, { on: true, s, u, v, vu: 0, lean: 0, want: u, think: 0, plan: null }); this.note(0) }
+    put(s, u, v) { Object.assign(this, { on: true, s, u, v, vu: 0, lean: 0, want: u, think: 0, plan: null, age: 0, since: -9, way: 0 }); this.note(0) }
     note(a) { this.S = this.s; this.U = this.u; this.L = this.lean; this.flags = RIDE | (a < -1.5 ? BRAKE : 0); this.at = now() }
     // how fast lane u is over the next stretch, and 0 when something is right beside
-    free(u, cars) {
-      let k = 1e3; for (const c of cars) { if (!c.on || Math.abs(c.u - u) > c.hw + .7) continue; const d = c.s - this.s; if (Math.abs(d) < c.hl + 3) return 0; if (d > 0 && d < 280) k = Math.min(k, c.v + d * .12) } return k;
+    free(u, cars, eyes = 280) {
+      let k = 1e3; for (const c of cars) { if (!c.on || Math.abs(c.u - u) > c.hw + .7) continue; const d = c.s - this.s; if (Math.abs(d) < c.hl + 3) return 0; if (d > 0 && d < eyes) k = Math.min(k, c.v + d * .12) } return k;
     }
     // the side of the road where c will be in t seconds: cars and computer riders say where they go
     side(c, t) { return c.to === undefined ? c.u + c.vu * Math.min(t, 2) : c.u + clamp(c.to - c.u, -c.k * t, c.k * t) }
     // the hands and the throttle for one moment. x: the bike { s, u, v, vu }, p: the plan, near: what is around it, t: seconds ahead of now
     drive(x, p, goal, lv, near, t, dt) {
       let top = goal; const lo = p.bold ? p.u : Math.min(x.u, p.u), hi = p.bold ? p.u : Math.max(x.u, p.u);
-      for (const c of near) { const d = c.s + c.v * t - x.s, u = this.side(c, t), w = c.hw + .65; if (d > 0 && u > lo - w && u < hi + w) top = Math.min(top, c.v + Math.sqrt(10 * this.skill ** 3 * Math.max(0, d - c.hl - 5)) - (d < c.hl + 5 ? 2 : 0)) }
+      for (const c of near) { const d = c.s + c.v * t - x.s, u = this.side(c, t), w = c.hw + .65; if (d > 0 && u > lo - w && u < hi + w) top = Math.min(top, c.v + Math.sqrt((lv.nerve || 10) * this.skill ** 3 * Math.max(0, d - c.hl - 5)) - (d < c.hl + 5 ? 2 : 0)) }
       const a = p.stop ? -9 : top < x.v ? Math.max(-9, (top - x.v) * 3) : Math.min(pullAt(x.v) * lv.pull * this.skill, (top - x.v) * 2); x.v = Math.max(0, x.v + a * dt);
-      const m = Math.min(5.5, x.v * .14), side = clamp((p.u - x.u) * 1.3, -m, m); x.vu += clamp(side - x.vu, -9 * dt, 9 * dt); x.u += x.vu * dt; x.s += x.v * dt; return a;
+      const m = Math.min(lv.side || 5.5, x.v * .14), g = p.bold || p.stop ? lv.hand || 9 : Math.min(lv.hand || 9, Math.max(3.5, x.v * .25)) /* calm hands in slow traffic */, side = clamp((p.u - x.u) * (lv.hand ? 2.2 : 1.3), -m, m); x.vu += clamp(side - x.vu, -g * dt, g * dt); x.u += x.vu * dt; x.s += x.v * dt; return a;
     }
     // rides a plan ahead in thought: seconds until it would touch something, and where it gets to
     foresee(p, goal, lv, near) {
@@ -67,13 +67,13 @@
         const x = { s: c.s, u: c.u, v: c.v, vu: c.vu || 0, hl: c.hl, hw: c.hw, k: 1.7, to: c.lane === undefined ? undefined : LANE * (c.lane + .5) }; near.push(x); if (c.next >= 0) near.push({ ...x, to: LANE * (c.next + .5) }); // a car that signals may go or stay
       }
       for (const r of others) if (r.on !== false && Math.abs(r.s - this.s) < 280) near.push({ s: r.s, u: r.u, v: r.v, vu: r.vu || 0, hl: 1.1, hw: .35, k: 3.5, to: r.plan?.u }); // the other bikes are in the way like cars
-      if ((this.think -= dt) <= 0 || !this.plan) {
+      this.age += dt; if ((this.think -= dt) <= 0 || !this.plan) {
         for (const c of near) { c.gap = Math.abs(c.u - this.u); c.by = c.gap < c.hw + .5 && Math.abs(c.s - this.s) < c.hl + 1.6 }
         this.think = .08 + Math.random() * .04; const n = Math.max(1, Math.min(road.lanes(this.s), road.lanes(this.s + 100 + this.v), road.lanes(this.s + 100 + this.v * 4))), L = []; for (let i = 0; i < n; i++) { L.push(LANE * (i + .5)); if (i && lv.split) L.push(LANE * i) }
-        let best = -1e9; const all = [{ u: this.u, stop: true }]; for (const u of L) all.push({ u }, { u, bold: true }, { u, stop: true }); all.push({ u: clamp(this.u, 1.2, LANE * n - 1.2) });
+        /* a rider who has just chosen a side does not change its mind at once */ const turnBack = 45 * Math.max(0, 1 - (this.age - this.since) / 2.5); let best = -1e9; const all = [{ u: this.u, stop: true }]; for (const u of L) all.push({ u }, { u, bold: true }, { u, stop: true }); all.push({ u: clamp(this.u, 1.2, LANE * n - 1.2) });
         for (const p of all) {
-          const e = this.foresee(p, goal, lv, near); let q = e.t < 9 ? e.t * 1e3 - 1e5 : e.s - this.s + Math.min(goal, this.free(p.u, near.filter(c => c.s > this.s + c.hl + 3))) * 1.5 - Math.abs(p.u - this.u) - (p.u % LANE ? 0 : 3) + (p.u == this.want ? 3 : 0); if (q > best) { best = q; this.plan = p }
-        } this.want = this.plan.u;
+          const e = this.foresee(p, goal, lv, near); let q = e.t < 9 ? e.t * 1e3 - 1e5 : e.s - this.s + Math.min(goal, this.free(p.u, near.filter(c => c.s > this.s + c.hl + 3), lv.eyes)) * 1.5 - Math.abs(p.u - this.u) - (p.u % LANE ? 0 : 3) - (p.u == this.want ? 0 : 4 + turnBack * (Math.sign(p.u - this.want) == this.way ? .3 : 1)); if (q > best) { best = q; this.plan = p }
+        } if (Math.abs(this.plan.u - this.want) > .8) { this.way = Math.sign(this.plan.u - this.want); this.since = this.age } this.want = this.plan.u;
       }
       const was = this.vu, a = this.drive(this, this.plan, goal, lv, near, 0, dt);
       for (const c of near) { // the last resort when a gap closes after all: brake harder than a rider could, and never into the side of a car
@@ -86,7 +86,7 @@
   }
 
   const mp = NB.mp = {
-    Rider, Bot, LEVEL, gap, clock, draft, clean, on: false, host: false, id: 0, name: 'Rider', code: '', riders: [], page: false, race: null, pull: 0, strip: [], level: 'Normal',
+    Rider, Bot, LEVEL, gap, clock, draft, clean, on: false, host: false, id: 0, name: 'Rider', code: '', riders: [], page: false, race: null, pull: 0, strip: [], level: 'Normal', watch: 0, shot: 0, seen: 0, // watch: the rider the camera follows
     game: null, // set by the game bundle: X, mode(), warp() and so on
   };
   const G = () => mp.game, riding = () => !!G() && ['ride', 'crash'].includes(G().mode()) && !G().trial(), awake = () => now() - seen < 1000; let seen = -1e9; // seen: the last picture, none come while the window is minimised
@@ -99,7 +99,7 @@
     const id = [2, 3, 4].find(i => !mp.riders.some(r => r.id == i)); if (!id || !mp.host) return; const pick = l => l[Math.floor(Math.random() * l.length)], bikes = G()?.bikes || ['harz'];
     const fresh = bikes.filter(b => b != G()?.bike() && !mp.riders.some(r => r.bike == b)); mp.riders.push(new Bot(id, pick(NAMES.filter(n => !mp.riders.some(r => r.name == n))), pick(fresh.length ? fresh : bikes))); roster();
   }
-  function dropBot(r) { mp.riders = mp.riders.filter(x => x !== r); all({ t: 'left', id: r.id }); left(r.id); roster() }
+  function dropBot(r) { mp.riders = mp.riders.filter(x => x !== r); if (mp.watch === r.id) mp.watch = 0; all({ t: 'left', id: r.id }); left(r.id); roster() }
   // what the game moves smoothly between two steps: its cars and the computer riders
   mp.movers = cars => { const l = mp.on ? bots() : []; return l.length ? [...cars, ...l] : cars };
   // every step of the traffic: in the pause and in a time trial it stands still by itself
@@ -109,11 +109,34 @@
       const racing = r && !r.over && r.ids.includes(b.id) && !r.done.has(b.id), t = now(), ahead = [22, 40, 12][i];
       if (racing && t < r.go + b.late * 1000) { b.v = b.vu = b.lean = 0; return b.note(0) }
       if (!racing && (!b.on || b.s < me.s - 500)) { const n = G().lanes(me.s); b.put(b.on ? me.s - 130 : me.s + ahead, LANE * ((i + 1) % n + .5), Math.max(me.v, 14)); if (b.free(b.u, cars) == 0) b.s += 9 }
-      const goal = racing ? lv.top * b.skill : clamp(me.v + (me.s + ahead - b.s) * .12, 0, Math.max(me.v + 14, 20)); b.step(dt, goal, lv, cars, [me, ...mp.riders.filter(x => x !== b)], G());
+      const goal = racing || mp.watch ? lv.top * b.skill : clamp(me.v + (me.s + ahead - b.s) * .12, 0, Math.max(me.v + 14, 20)); b.step(dt, goal, lv, cars, [...(mp.watch ? [] : [me]), ...mp.riders.filter(x => x !== b)], G());
       if (racing && b.s >= r.s + r.len) { const first = !r.done.size; finish(b.id, Math.round(now() - r.go - (b.s - r.s - r.len) / Math.max(b.v, 1) * 1000)); if (first) wave(b, 3) }
     });
   }
   const wave = (b, e) => { const m = { t: 'emote', id: b.id, e }; all(m); noise(m) };
+
+  // ---- watching: the player's own bike is gone and the camera rides with a computer rider ----
+  const cam = { u: 0, l: 0, w: 0, x: 0, h: 0 }, SHOTS = [{ s: -5.2, h: 1.6, lag: 6, look: 12, lh: .9 }, { s: -3.4, h: .75, lag: 9, look: 9, lh: .95, side: 1 }, { s: 6.5, h: 1.15, lag: 4, look: -9, lh: .9, side: -.7 }, { s: 0 }]; // behind, low beside, from the front, from the saddle
+  mp.out = () => mp.watch && SHOTS[mp.shot].s ? mp.watch : 0; // the camera is outside, without a cockpit
+  const target = () => mp.watch && alone() ? mp.riders.find(r => r.id === mp.watch && r.on) : null;
+  mp.follow = (X, dt) => {
+    const b = target(); if (!b) return false; const v = Math.max(b.v, 0), g = G().gears, back = SHOTS[mp.shot].s > 0 ? 60 : 18; let n = 1; while (n < g.length - 1 && v > g[n] * .86) n++;
+    Object.assign(X, { s: Math.max(20, b.s - back), u: 5.6, v, lean: 0, psi: 0, gear: n, thr: b.flags & BRAKE ? 0 : .9, brk: 0, steer: 0 }); X.rpm = X.eng = clamp(v / g[n], .15, 1);
+    if (!mp.out()) { Object.assign(X, { s: b.s, u: b.u, lean: b.lean * .85, psi: Math.atan2(b.vu, Math.max(8, v)), brk: b.flags & BRAKE ? .5 : 0 }); cam.w = 0; return true }
+    const c = SHOTS[mp.shot], k = 1 - Math.exp(-dt * c.lag); if (Math.abs(b.u - cam.u) > 9 || cam.w != mp.watch) { cam.u = cam.l = b.u; cam.x = c.side || 0; cam.h = c.h; cam.w = mp.watch } cam.u += (b.u - cam.u) * k; cam.l += (b.u - cam.l) * k * .6;
+    let x = c.side || 0, up = c.h; for (const o of h.list) { // never through a car: closer to the line of the bike, over the roof if that is not enough
+      if (!o.on || Math.abs(o.s - b.s - c.s) > o.hl + 9) continue; const w = o.hw + .55; if (Math.abs(cam.u + x - o.u) < w) { x = b.u - cam.u; if (Math.abs(b.u - o.u) < w && Math.abs(o.s - b.s - c.s) < o.hl + 2) up = o.hl > 5 ? 4.4 : 2.7 }
+    }
+    cam.x += (x - cam.x) * (1 - Math.exp(-dt * 7)); cam.h += (up - cam.h) * (1 - Math.exp(-dt * 6)); return true;
+  };
+  mp.eye = (at, q, e) => {
+    const b = target(); if (!b) return null; const c = SHOTS[mp.shot], p = at(Math.max(3, b.s + c.s), cam.u + cam.x, cam.h), l = at(Math.max(1, b.s + c.look), cam.l * .4 + b.u * .6, c.lh), x = l.x - p.x, y = l.y - p.y, z = l.z - p.z;
+    e.set(Math.atan2(y, Math.hypot(x, z)), Math.atan2(-x, -z), -b.lean * (c.s > 0 ? -.12 : .22), 'YXZ'); q.setFromEuler(e); return p;
+  };
+  mp.spectate = id => {
+    if (id && !(alone() && riding() || G()?.mode() == 'pause')) return toast('Start a free ride first.'); const was = target(); mp.watch = id; closeAll(); if (id && G().mode() == 'pause') NB.resume();
+    if (id) { if (mp.race) endRace(); mp.race = null; big(''); toast('Tab changes the camera'); board() } else if (was) beside(was); draw();
+  };
 
   // ---- traffic ----
   let h = null, raw = null, lastCars = -1e9, net = false, count = { t: -1, n: [] }; const known = new Map(), quiet = []; // quiet: places this guest just cleared
@@ -133,7 +156,7 @@
   function fill(s, from, n = 18) { slots(); let k = 0; for (const c of h.list) if (!c.on && k < n) raw.spawn.call(h, c, { s, v: 22 }, s + from + 760 / n * k++ + Math.random() * 18) }
   mp.traffic = () => h?.list; // for tests
   // whom the cars have to look out for
-  mp.near = list => hosting() && !h.fix ? (G().mode() == 'pause' ? [] : list).concat(riders()) : list;
+  mp.near = list => hosting() && !h.fix ? (G().mode() == 'pause' || mp.watch ? [] : list).concat(riders()) : list;
   // which rider a car belongs to: everyone has cars around, riders close together share them
   mp.anchor = (car, me) => {
     if (!hosting() || h.fix) return me; const all = [me, ...riders()];
@@ -232,7 +255,7 @@
     if (mp.on && !mp.host) tell({ t: 'bye' }); if (mp.host) all({ t: 'end' }); const l = link || trying, old = [...peers.values()]; link = trying = null; peers.clear(); if (l) l.dead = true;
     setTimeout(() => { shut(l); old.forEach(shut) }, 150); api?.mp({ op: 'stop' }); stop(); // a moment for the goodbye to go out
   }
-  function stop() { Object.assign(mp, { on: false, host: false, id: 0, code: '', riders: [], race: null, pull: 0 }); lastCars = -1e9; state = ''; big(''); board(); phone(); draw() }
+  function stop() { Object.assign(mp, { on: false, host: false, id: 0, code: '', riders: [], race: null, pull: 0, watch: 0 }); lastCars = -1e9; state = ''; big(''); board(); phone(); draw() }
   const roster = () => { all({ t: 'who', l: [[1, mp.name], ...mp.riders.map(r => [r.id, r.name])] }); draw() };
 
   // ---- what the host hears from a guest: never trusted, always checked ----
@@ -273,13 +296,13 @@
   // the host starts it a little ahead of everybody, on an empty piece of road
   mp.startRace = km => {
     if (!mp.on || !mp.host || G()?.trial() || !['ride', 'crash', 'pause'].includes(G()?.mode())) return toast('Start a free ride first, then start the race.'); const list = riders(), len = clamp(km, 1, 20) * 1000;
-    const s = Math.ceil((Math.max(G().X.s, ...list.map(r => r.s)) + 500) / 100) * 100, ids = [1, ...list.map(r => r.id)]; all({ t: 'race', s, len, ids }); begin(s, len, ids, 0);
+    const s = Math.ceil((Math.max(G().X.s, ...list.map(r => r.s)) + 500) / 100) * 100, ids = [...(mp.watch ? [] : [1]), ...list.map(r => r.id)]; all({ t: 'race', s, len, ids }); begin(s, len, ids, 0);
     for (const c of h.list) { c.on = false; c.s = -1e4 } if (hosting()) fill(s, 260); else raw.reset.call(h, s + 170);
   };
   const line = i => 1.4 + i * 1.6; // places side by side
   function begin(s, len, ids, late) {
     const slot = ids.indexOf(mp.id), g = G(); if (!g) return; const mine = slot >= 0 && !g.trial() && ['ride', 'crash', 'pause'].includes(g.mode());
-    mp.race = { s, len, ids, go: now() + 5000 - late, done: new Map(), mine, lamp: 9, sent: false }; if (mine) { closeAll(); g.warp(s, line(slot), 0) } if (mp.host) for (const b of bots()) if (ids.includes(b.id)) b.put(s, line(ids.indexOf(b.id)), 0); board();
+    mp.race = { s, len, ids, go: now() + 5000 - late, done: new Map(), mine, lamp: 9, sent: false }; if (mine) { closeAll(); g.warp(s, line(slot), 0) } else if (mp.watch) { closeAll(); if (g.mode() == 'pause') NB.resume() } if (mp.host) for (const b of bots()) if (ids.includes(b.id)) b.put(s, line(ids.indexOf(b.id)), 0); board();
   }
   const finish = (id, ms) => { const r = mp.race; if (!r || r.over || !num(ms, r.len * 9, 1e8) || !r.ids.includes(id) || r.done.has(id)) return; r.done.set(id, ms); r.first ||= now(); all({ t: 'done', id, ms }); board(); check() };
   const check = () => { const r = mp.race; if (mp.host && r && !r.over && (r.ids.every(i => r.done.has(i)) || r.first && now() - r.first > 90000)) { all({ t: 'over' }); endRace() } };
@@ -288,7 +311,7 @@
   mp.hold = () => { const r = mp.race; return !!r && r.mine && !r.over && now() < r.go };
   function runRace() {
     const r = mp.race; if (!r || alone() && G().mode() == 'pause') return; const t = now(), n = Math.ceil((r.go - t) / 1000);
-    if (r.mine && n > 3 && r.lamp == 9) { r.lamp = 8; big('Get ready') } else if (r.mine && n >= 0 && n <= 3 && n != r.lamp && r.lamp > 0) { r.lamp = n; tone(n ? 440 : 784, n ? .12 : .4); big(n ? String(n) : 'GO'); if (!n) setTimeout(() => big(''), 900) }
+    const see = r.mine || mp.watch; if (see && n > 3 && r.lamp == 9) { r.lamp = 8; big('Get ready') } else if (see && n >= 0 && n <= 3 && n != r.lamp && r.lamp > 0) { r.lamp = n; tone(n ? 440 : 784, n ? .12 : .4); big(n ? String(n) : 'GO'); if (!n) setTimeout(() => big(''), 900) }
     if (r.mine && !r.sent && !r.over && t > r.go && riding() && G().X.s >= r.s + r.len) { r.sent = true; const ms = Math.round(t - r.go); tone(1046, .5); if (mp.host) finish(1, ms); else { r.done.set(mp.id, ms); tell({ t: 'fin', ms }) } board() }
     if (mp.host) check(); if (r.over && t - r.over > 15000 || t - r.go > 1.8e6) { mp.race = null; big(''); board() }
   }
@@ -300,7 +323,7 @@
     const t = seen = now(); if (!mp.on) return tagsOff(0); spots.length = 0; for (const r of mp.riders) r.tick(t); runRace(); mp.riders.forEach((r, i) => tag(i, r, o, me, cam, hidden)); tagsOff(mp.riders.length);
   };
   // the rider drawn by bike i, or null
-  mp.show = i => { const r = mp.on && riding() && mp.riders[i]; if (!r || !r.on) return null; if (wear[i] != r.bike) { wear[i] = r.bike; G().paint(i, r.bike) } return r };
+  mp.show = i => { const r = mp.on && riding() && mp.riders[i]; if (!r || !r.on || mp.watch === r.id && !mp.out()) return null; if (wear[i] != r.bike) { wear[i] = r.bike; G().paint(i, r.bike) } return r };
   // slipstream, as an extra change of speed for this step
   mp.push = (X, dt) => { if (!mp.on || !riding()) return 0; mp.pull += (draft(X, mp.riders) - mp.pull) * Math.min(1, dt * 3); return X.thr > .3 && X.brk < .05 ? mp.pull * X.thr * dt : 0 };
   // n: 'horn' or the number of an emote
@@ -331,10 +354,10 @@
   const tags = [], spots = []; let layer, bigE, boardE, toastE, pageE, toastT = 0;
   const tagsOff = n => { for (let i = n; i < tags.length; i++) if (tags[i]) tags[i].style.display = 'none' };
   function tag(i, r, o, me, cam, hidden) {
-    const e = tags[i] ||= layer.appendChild(el('div', 'tag')), d = r.s - me.s, off = () => { e.style.display = 'none' }; if (hidden || !riding() || !r.on || d < -2 || d > 900) return off();
+    const e = tags[i] ||= layer.appendChild(el('div', 'tag')), d = r.s - me.s, off = () => { e.style.display = 'none' }; if (hidden || !riding() || !r.on || (mp.watch ? r.id === mp.watch || SHOTS[mp.shot].s > 0 : d < -2) || d > 900) return off();
     const p = G().at(r.s, r.u); p.x -= o.x; p.y += 1.95 - o.y; p.z -= o.z; p.project(cam); if (p.z > 1 || Math.abs(p.x) > 1.1 || Math.abs(p.y) > 1.2) return off();
     const b = G().canvas.getBoundingClientRect(), x = b.left + (p.x + 1) / 2 * b.width; let y = b.top + (1 - p.y) / 2 * b.height; for (const q of spots) if (Math.abs(q.x - x) < 170 && Math.abs(q.y - y) < 32) y = q.y - 32; spots.push({ x, y }); /* names never cover each other */ e.style.display = 'block'; e.style.opacity = d > 500 ? .55 : .95; e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
-    const text = (now() - (r.emoteAt ?? -1e9) < 2500 ? r.emote + ' ' : '') + (now() - (r.horn ?? -1e9) < 700 ? '📣 ' : '') + r.name + (d > 25 ? '  ' + gap(d) : ''); if (e.textContent != text) { e.textContent = text; e.style.setProperty('--c', COLOUR[r.id - 1]) }
+    const text = (now() - (r.emoteAt ?? -1e9) < 2500 ? r.emote + ' ' : '') + (now() - (r.horn ?? -1e9) < 700 ? '📣 ' : '') + r.name + (d > 25 && !mp.watch ? '  ' + gap(d) : ''); if (e.textContent != text) { e.textContent = text; e.style.setProperty('--c', COLOUR[r.id - 1]) }
   }
   const big = t => { if (bigE) bigE.textContent = t }, toast = t => { if (!toastE) return; toastE.textContent = t; toastE.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastE.classList.remove('on'), 2600) };
   const nameOf = id => id === mp.id ? mp.name : mp.riders.find(r => r.id === id)?.name || 'Rider';
@@ -345,7 +368,7 @@
     mp.places().forEach((p, i) => { const l = el('div', p.id === mp.id ? 'me' : ''), n = el('i', '', `${i + 1}`); n.style.color = COLOUR[p.id - 1]; l.append(n, el('span', '', nameOf(p.id)), el('em', '', p.ms ? clock(p.ms) : r.over ? 'not finished' : `${(p.left / 1000).toFixed(1)} km`)); boardE.append(l) });
   }
   // the line with the others on the phone at the handlebar
-  const phone = () => { mp.strip = mp.on ? mp.riders.map(r => ({ name: r.name, colour: COLOUR[r.id - 1], gap: r.on && riding() ? gap(r.s - G().X.s) : 'not riding' })) : []; NB.repaint?.() };
+  const phone = () => { mp.strip = mp.on ? mp.riders.filter(r => r.id != mp.watch).map(r => ({ name: r.name, colour: COLOUR[r.id - 1], gap: r.on && riding() ? gap(r.s - G().X.s) : 'not riding' })) : []; NB.repaint?.() };
 
   // ---- the Multiplayer page ----
   const KEEP = 'nachtbahn.mod.rider'; let saved = ''; try { saved = localStorage.getItem(KEEP) || ''; const l = localStorage.getItem(KEEP + '.level'); if (Object.hasOwn(LEVEL, l)) mp.level = l } catch {}
@@ -362,7 +385,7 @@
   let km = 5, shape = '', back = false;
   const place = r => r.bot ? 'computer' + (r.on && riding() ? ', ' + gap(r.s - G().X.s) : '') : !r.on ? 'not riding' : G() && !G().trial() && ['ride', 'crash', 'pause'].includes(G().mode()) ? gap(r.s - G().X.s) : 'riding';
   function draw() {
-    if (!pageE) return; const sig = JSON.stringify([mp.on, mp.host, mp.code, state, !!trying, km, mp.level, !!mp.race && !mp.race.over, mp.riders.map(r => [r.id, r.name, r.on])]);
+    if (!pageE) return; const sig = JSON.stringify([mp.on, mp.host, mp.code, state, !!trying, km, mp.level, mp.watch, !!mp.race && !mp.race.over, mp.riders.map(r => [r.id, r.name, r.on])]);
     if (sig == shape) { for (const r of mp.riders) { const e = pageE.querySelector(`[data-gap="${r.id}"]`), t = place(r); if (e && e.textContent != t) e.textContent = t } return } shape = sig;
     const focus = document.activeElement?.dataset?.f, typed = pageE.querySelector('#mpcode')?.value || '', name = pageE.querySelector('#mpname')?.value ?? saved, box = el('div', 'in'), b = (f, text, act) => { const e = el('button', '', text); e.dataset.f = f; e.onclick = act; return e };
     const field = (id, label, value, hint, max) => { const l = el('label', '', label), i = el('input'); l.htmlFor = i.id = i.dataset.f = id; i.maxLength = max; i.value = value; i.placeholder = hint; i.autocomplete = 'off'; i.spellcheck = false; box.append(l, i); return i }; box.append(el('h2', '', 'Multiplayer'));
@@ -375,9 +398,9 @@
       if (mp.code) box.append(el('label', '', 'Invite code for your friends'), el('div', 'code', mp.code.slice(0, 4) + '-' + mp.code.slice(4)), b('copy', 'Copy code', async () => toast(await api.mp({ op: 'copy' }) ? 'Code copied' : 'Please type the code')));
       box.append(el('label', '', `Riders, ${mp.riders.length + 1} of ${MAX}`)); const who = el('div', 'who'), row = (id, n, g) => { const d = el('div'), s = el('span', '', n), m = el('em', '', g); s.style.color = COLOUR[id - 1]; d.append(s, m); who.append(d); return d }; row(mp.id, mp.name + ' (you)', mp.code ? 'host' : '');
       for (const r of mp.riders) {
-        const d = row(r.id, r.name, place(r)); d.querySelector('em').dataset.gap = r.id; if (r.on) d.append(b('go' + r.id, 'Ride to', () => mp.goTo(r.id)));
+        const d = row(r.id, r.name, place(r)); d.querySelector('em').dataset.gap = r.id; if (r.on && !mp.watch) d.append(b('go' + r.id, 'Ride to', () => mp.goTo(r.id))); if (alone() && r.on && r.id !== mp.watch) d.append(b('see' + r.id, 'Watch', () => mp.spectate(r.id)));
         if (mp.host) d.append(b('kick' + r.id, 'Remove', () => { if (r.bot) return dropBot(r); const p = [...peers.values()].find(p => p.id == r.id); if (p) { say(p, { t: 'no', why: 'The host removed you from the ride.' }); setTimeout(p.gone, 200) } }));
-      } box.append(who);
+      } box.append(who); if (mp.watch) box.append(b('own', 'Ride yourself again', () => mp.spectate(0)));
       if (mp.host) { if (mp.riders.length < MAX - 1) box.append(b('bot', 'Add a computer rider', addBot)); if (bots().length || alone()) box.append(levels()) }
       if (alone() && !riding() && G()?.mode() != 'pause') box.append(el('p', '', 'Start a Free Ride and they ride with you. Then come back here for a race.'));
       if (mp.host) box.append(el('label', '', 'Race for everyone who is riding'), b('km', `Distance: ${km} km`, () => { km = { 3: 5, 5: 10, 10: 20, 20: 3 }[km]; draw() }), b('race', mp.race && !mp.race.over ? 'Restart race' : 'Start race', () => mp.startRace(km))); else box.append(el('p', '', 'The host starts the races.'));
@@ -394,7 +417,7 @@
   if (typeof document === 'undefined') return;
   for (const type of ['keydown', 'keyup', 'keypress']) addEventListener(type, e => {
     if (mp.page) { e.stopImmediatePropagation(); if (type != 'keydown') return; if (e.code == 'Escape') { e.preventDefault(); show(false) } else if (e.code == 'Enter' && e.target?.id == 'mpcode') join(e.target.value); return } // typing itself still works
-    if (type != 'keydown' || e.repeat || !mp.on || e.ctrlKey || e.altKey || e.metaKey || NB.busy() || !riding() || Object.values(NB.G.keys || {}).includes(e.code)) return; if (e.code == 'KeyG') mp.key('horn'); else if (/^Digit[1-4]$/.test(e.code)) mp.key(+e.code[5] - 1);
+    if (type != 'keydown' || e.repeat || !mp.on || e.ctrlKey || e.altKey || e.metaKey || NB.busy() || !riding() || Object.values(NB.G.keys || {}).includes(e.code)) return; if (e.code == 'KeyG') mp.key('horn'); else if (e.code == 'Tab' && mp.watch) { e.preventDefault(); mp.shot = (mp.shot + 1) % SHOTS.length } else if (/^Digit[1-4]$/.test(e.code)) mp.key(+e.code[5] - 1);
   }, true);
   function build() {
     const st = el('style'); st.textContent = css; document.head.append(st); layer = el('div'); layer.id = 'mplay'; bigE = layer.appendChild(el('div', 'big')); boardE = layer.appendChild(el('div', 'board')); toastE = layer.appendChild(el('div', 'note')); toastE.setAttribute('role', 'status');

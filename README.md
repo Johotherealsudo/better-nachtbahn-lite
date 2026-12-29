@@ -21,6 +21,7 @@ One click: Start menu, **Uninstall NACHTBAHN Mod**. It is also in the Windows li
 ## What you get
 
 - **Multiplayer** (main and pause menu): up to 4 riders on one road, in the same traffic. See below.
+- **Computer riders**: nobody online? Ride and race against up to three of them, in four levels from Easy to Insane, without any network. Or lean back and watch one, from four cameras.
 - **Speed feel** (Settings, Game, Riding): wider view, more blur, louder wind and trembling at high speed, from 0 to 150 %. The bike itself is no faster.
 - **Speed feel, advanced**: one slider for every effect, and the speeds where they start and are full.
 - **Dusk sky and Night sky** (Settings, Game, Colour): eight skies from Golden hour to Milky Way, or your own 360° panorama. Light, haze and reflections follow the sky. It can be turned and made brighter or darker. By night every sky is dimmed to the dark. A preview beside the settings shows every sky as you choose.
@@ -29,6 +30,14 @@ One click: Start menu, **Uninstall NACHTBAHN Mod**. It is also in the Windows li
 - **Song buttons**: next, previous and pause on the controller (RB, LB and Y at first) and on the keyboard (N, B and V). Change them in Settings, Controls. With the manual gearbox RB and LB change gear and the cross skips songs.
 - **Volume**: SoundCloud follows Master volume and Mute, and has its own slider in Settings, Audio.
 - **Ad blocker** for the SoundCloud page.
+
+## Computer riders
+
+Open **Multiplayer** and add up to three computer riders, then start a Free Ride or a race. They ride through the same traffic as you, overtake, split lanes and lean into the bends.
+
+- **Level**: Easy, Normal, Hard or Insane. Insane goes up to about 290 km/h and brakes and swerves late.
+- **Watch** puts you beside a computer rider. **Tab** changes the camera: behind, low beside, from the front, from the saddle. **Ride yourself again** gives you your bike back.
+- They also fill the free seats when friends join. A friend who comes later gets the seat of a computer rider.
 
 ## Multiplayer
 
