@@ -33,7 +33,7 @@ One click: Start menu, **Uninstall NACHTBAHN Mod**. It is also in the Windows li
 
 ## Computer riders
 
-Open **Multiplayer** and add up to three computer riders, then start a Free Ride or a race. They ride through the same traffic as you, overtake, split lanes and lean into the bends.
+Open **Multiplayer** and click **Ride with them**, **Race them** or **Watch them race**. The ride starts at once, from the menu, the pause or a time trial. They ride through the same traffic as you, overtake, split lanes and lean into the bends.
 
 - **Level**: Easy, Normal, Hard or Insane. Insane goes up to about 290 km/h and brakes and swerves late.
 - **Watch** puts you beside a computer rider. **Tab** changes the camera: behind, low beside, from the front, from the saddle. **Ride yourself again** gives you your bike back.
@@ -43,7 +43,7 @@ Open **Multiplayer** and add up to three computer riders, then start a Free Ride
 
 ![At the start line](docs/race.jpg)
 
-One of you clicks **Multiplayer**, **Host a ride** and sends the invite code to the others. They enter it and click **Join**. Then everyone starts a Free Ride and lands next to the others. Everyone needs this mod in the same version.
+One of you clicks **Multiplayer**, **Host a ride** and sends the invite code to the others. You click **Start riding**, they enter the code and click **Join**, and everyone lands on the road next to the others. Everyone needs this mod in the same version.
 
 - The names float over the other bikes, and the phone shows how far away everyone is. **Ride to** brings you to a friend.
 - **Race**: the host picks 3, 5, 10 or 20 km. Everybody is put on one line, then comes the countdown.

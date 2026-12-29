@@ -92,6 +92,11 @@
   const G = () => mp.game, riding = () => !!G() && ['ride', 'crash'].includes(G().mode()) && !G().trial(), awake = () => now() - seen < 1000; let seen = -1e9; // seen: the last picture, none come while the window is minimised
   const riders = () => mp.riders.filter(r => r.on), hosting = () => mp.on && mp.host && riders().length > 0;
 
+  // starts what was clicked from anywhere: a free ride begins first if there is none, then f runs on the road
+  const inRide = () => !!G() && !G().trial() && ['ride', 'crash', 'pause'].includes(G().mode()); let next = null, time = '';
+  mp.go = f => { if (!G() || G().mode() == 'away') return; next = f ? { f, t: now() } : null; closeAll(); if (!inRide()) { if (mp.race) { if (mp.host) { all({ t: 'over' }); mp.race = null; big(''); board() } else mp.race.mine = false } /* a race left behind in the menu is over */ G().start(time || G().time()) } else if (G().mode() == 'pause') NB.resume() };
+  const near1 = () => setTimeout(meet, 700, 40);
+  const goOn = () => { if (!next) return; if (now() - next.t > 90000) next = null; else if (inRide() && G().mode() == 'ride' && bots().every(b => b.on)) { const f = next.f; next = null; f() } };
   const bots = () => mp.riders.filter(r => r.bot), alone = () => mp.on && mp.host && !mp.code; // alone: only computer riders, nothing goes over the network
   // the road goes on in the pause as soon as a real player is there
   mp.live = () => mp.on && mp.host && mp.riders.some(r => !r.bot);
@@ -134,7 +139,7 @@
     e.set(Math.atan2(y, Math.hypot(x, z)), Math.atan2(-x, -z), -b.lean * (c.s > 0 ? -.12 : .22), 'YXZ'); q.setFromEuler(e); return p;
   };
   mp.spectate = id => {
-    if (id && !(alone() && riding() || G()?.mode() == 'pause')) return toast('Start a free ride first.'); const was = target(); mp.watch = id; closeAll(); if (id && G().mode() == 'pause') NB.resume();
+    if (id && !alone()) return; if (id && !inRide()) return mp.go(() => mp.spectate(id)); const was = target(); mp.watch = id; closeAll(); if (id && G().mode() == 'pause') NB.resume();
     if (id) { if (mp.race) endRace(); mp.race = null; big(''); toast('Tab changes the camera'); board() } else if (was) beside(was); draw();
   };
 
@@ -255,7 +260,7 @@
     if (mp.on && !mp.host) tell({ t: 'bye' }); if (mp.host) all({ t: 'end' }); const l = link || trying, old = [...peers.values()]; link = trying = null; peers.clear(); if (l) l.dead = true;
     setTimeout(() => { shut(l); old.forEach(shut) }, 150); api?.mp({ op: 'stop' }); stop(); // a moment for the goodbye to go out
   }
-  function stop() { Object.assign(mp, { on: false, host: false, id: 0, code: '', riders: [], race: null, pull: 0, watch: 0 }); lastCars = -1e9; state = ''; big(''); board(); phone(); draw() }
+  function stop() { next = null; Object.assign(mp, { on: false, host: false, id: 0, code: '', riders: [], race: null, pull: 0, watch: 0 }); lastCars = -1e9; state = ''; big(''); board(); phone(); draw() }
   const roster = () => { all({ t: 'who', l: [[1, mp.name], ...mp.riders.map(r => [r.id, r.name])] }); draw() };
 
   // ---- what the host hears from a guest: never trusted, always checked ----
@@ -281,7 +286,7 @@
       if (m.c && G()) takeCars(m.c, p.rtt / 2); return;
     }
     if (m.t == 'no') { p.said = String(m.why).slice(0, 120); return p.gone() }
-    if (m.t == 'in' && trying === p && num(m.id, 2, 4)) { trying = null; link = p; api.mp({ op: 'stop' }); Object.assign(mp, { on: true, host: false, id: m.id }); state = ''; draw(); toast('Connected'); return tone(660, .1) }
+    if (m.t == 'in' && trying === p && num(m.id, 2, 4)) { trying = null; link = p; api.mp({ op: 'stop' }); Object.assign(mp, { on: true, host: false, id: m.id }); state = ''; draw(); toast('Connected'); tone(660, .1); if (mp.page) mp.go(near1); return }
     if (link !== p) return;
     if (m.t == 'who' && Array.isArray(m.l)) {
       const old = mp.riders; mp.riders = m.l.slice(0, MAX).filter(x => Array.isArray(x) && num(x[0], 1, 4) && x[0] !== mp.id).map(([id, n]) => old.find(r => r.id == id) || new Rider(id, clean(n)));
@@ -295,7 +300,7 @@
   // ---- race ----
   // the host starts it a little ahead of everybody, on an empty piece of road
   mp.startRace = km => {
-    if (!mp.on || !mp.host || G()?.trial() || !['ride', 'crash', 'pause'].includes(G()?.mode())) return toast('Start a free ride first, then start the race.'); const list = riders(), len = clamp(km, 1, 20) * 1000;
+    if (!mp.on || !mp.host) return; if (!inRide()) return mp.go(() => mp.startRace(km)); const list = riders(), len = clamp(km, 1, 20) * 1000;
     const s = Math.ceil((Math.max(G().X.s, ...list.map(r => r.s)) + 500) / 100) * 100, ids = [...(mp.watch ? [] : [1]), ...list.map(r => r.id)]; all({ t: 'race', s, len, ids }); begin(s, len, ids, 0);
     for (const c of h.list) { c.on = false; c.s = -1e4 } if (hosting()) fill(s, 260); else raw.reset.call(h, s + 170);
   };
@@ -332,17 +337,21 @@
     if (n == 'horn') noise({ ...m, id: mp.id }); else toast(EMOTE[n]); mp.host ? all({ ...m, id: 1 }) : tell(m); return true;
   };
   function every() {
-    const gone = now() - tick; tick = now(); if (!mp.on || !G()) return; if (mp.race && !mp.race.over && alone() && (G().mode() == 'pause' || !awake())) { mp.race.go += gone; if (mp.race.first) mp.race.first += gone } // alone, the pause stops the clock
+    const gone = now() - tick; tick = now(); if (!mp.on || !G()) return; goOn(); cover(); if (mp.race && !mp.race.over && alone() && (G().mode() == 'pause' || !awake())) { mp.race.go += gone; if (mp.race.first) mp.race.first += gone } // alone, the pause stops the clock
     const t = now(), X = G().X, on = riding() && awake();
-    if (on && !wasRiding && !mp.race?.mine) setTimeout(() => { const r = riders().find(r => !r.bot); if (r && riding() && !mp.race?.mine && !(r.id > mp.id && now() - r.since < 4000)) { /* of two who start together only one jumps */ r.tick(); if (Math.abs(r.s - X.s) > 300) beside(r) } }, 400); wasRiding = on;
+    if (on && !wasRiding && !mp.race?.mine) setTimeout(meet, 400, 300); wasRiding = on;
     const mine = [r2(X.s), r2(X.u), r2(clamp(X.v, 0, 150)), r2(X.v * Math.sin(X.psi || 0)), r2(X.lean), (on ? RIDE : 0) | (X.brk > .1 ? BRAKE : 0) | (G().mode() == 'crash' ? CRASH : 0)], bike = G().bike();
     if (mp.host) { for (const p of peers.values()) if (p.id) fast(p, { r: [[1, 0, mine, bike], ...mp.riders.filter(r => r.id != p.id && r.S !== undefined && t - r.at < 4500).map(r => [r.id, Math.round(Math.max(0, t - r.at)), [r.S, r.U, r.v, r.vu, r.L, r.flags], r.bike])] }) } else fast(link, { r: mine, b: bike });
     if (mp.host && h && !h.fix && t - carsAt > 80 && awake() && ['ride', 'crash', 'pause', 'menu'].includes(G().mode())) { carsAt = t; for (const p of peers.values()) if (p.id && p.rider.on) { p.rider.tick(t); sendCars(p) } }
     if (t - ping > 1000) { ping = t; for (const p of mp.host ? [...peers.values()] : [link]) if (p) { say(p, { t: 'ping', x: t }); if (t - (p.heard || p.born) > 12000 && (p.id || !mp.host)) p.gone() } }
     if (t - slow > 400) { slow = t; phone(); board(); if (mp.page) draw() }
   }
+  // next to a friend who is further away than that; of two who start together only one jumps
+  const meet = far => { const r = riders().find(r => !r.bot); if (r && riding() && !mp.race?.mine && !(r.id > mp.id && now() - r.since < 4000)) { r.tick(); if (Math.abs(r.s - G().X.s) > far) beside(r) } };
+  // ranking and countdown belong to the road, not over a menu
+  const cover = () => layer?.classList.toggle('off', mp.page || !inRide());
   const beside = r => { r.tick(); G().warp(Math.max(60, r.s - 22), clamp(r.u > 3.7 ? r.u - 2.4 : r.u + 2.4, 1.2, 9), clamp(r.v, 14, 70)); toast(`You ride with ${r.name}`) };
-  mp.goTo = id => { const r = mp.riders.find(r => r.id === id); if (!r?.on) return; if (G().trial() || !['ride', 'crash', 'pause'].includes(G().mode())) return toast('Start a free ride first.'); closeAll(); beside(r) };
+  mp.goTo = id => { const r = mp.riders.find(r => r.id === id); if (!r?.on) return; if (!inRide()) return mp.go(() => mp.goTo(id)); closeAll(); beside(r) };
 
   // ---- sounds, names, boards ----
   const tone = (f, d, k = .14) => G()?.tone(f, d, k);
@@ -379,37 +388,40 @@
   #mp button{background:none;border:0;border-left:3px solid #e0452f88;color:#dfe6ec;font:inherit;font-size:20px;padding:9px 16px;margin:0 10px 8px 0;cursor:pointer}#mp button:hover,#mp button:focus-visible{background:#e0452f;color:#fff;outline:0}
   #mp .code{font-size:46px;letter-spacing:.14em;color:#fff;margin:0 0 6px;user-select:text}#mp .state{color:#f0b48a}#mp .state:empty{display:none}#mp .who div{display:flex;align-items:center;gap:12px;min-height:42px}#mp .who span{min-width:190px}#mp .who em{font-style:normal;color:#a9b6c1;min-width:110px}#mp .who button{margin:0;font-size:16px;padding:6px 12px}
   #mplay{position:fixed;inset:0;z-index:99995;pointer-events:none;overflow:hidden;font:600 17px Bahnschrift,"DIN Alternate","Segoe UI","Segoe UI Emoji",sans-serif;color:#fff}
+  #mplay.off .big,#mplay.off .board{visibility:hidden}
   #mplay .tag{position:absolute;left:0;top:0;white-space:pre;padding:2px 9px;background:#05070a99;border-bottom:2px solid var(--c,#fff);display:none}
   #mplay .big{position:absolute;left:0;right:0;top:20vh;text-align:center;font-size:88px;text-shadow:0 2px 24px #000}#mplay .note{position:absolute;left:50%;top:9vh;transform:translateX(-50%);background:#05070acc;padding:8px 18px;font-size:20px;opacity:0;transition:opacity .25s}#mplay .note.on{opacity:1}
   #mplay .board{position:absolute;left:2.5vw;top:5vh;background:#05070a99;padding:10px 14px;min-width:230px;display:none}#mplay .board b{display:block;color:#c7d1d9;font-size:15px;margin-bottom:4px}#mplay .board div{display:flex;gap:10px;line-height:1.6}#mplay .board i{font-style:normal;width:16px}#mplay .board span{flex:1}#mplay .board em{font-style:normal;color:#c7d1d9}#mplay .board .me span{text-decoration:underline}`;
   let km = 5, shape = '', back = false;
   const place = r => r.bot ? 'computer' + (r.on && riding() ? ', ' + gap(r.s - G().X.s) : '') : !r.on ? 'not riding' : G() && !G().trial() && ['ride', 'crash', 'pause'].includes(G().mode()) ? gap(r.s - G().X.s) : 'riding';
   function draw() {
-    if (!pageE) return; const sig = JSON.stringify([mp.on, mp.host, mp.code, state, !!trying, km, mp.level, mp.watch, !!mp.race && !mp.race.over, mp.riders.map(r => [r.id, r.name, r.on])]);
+    if (!pageE) return; const sig = JSON.stringify([mp.on, mp.host, mp.code, state, !!trying, km, mp.level, mp.watch, inRide(), time, !!mp.race && !mp.race.over, mp.riders.map(r => [r.id, r.name, r.on])]);
     if (sig == shape) { for (const r of mp.riders) { const e = pageE.querySelector(`[data-gap="${r.id}"]`), t = place(r); if (e && e.textContent != t) e.textContent = t } return } shape = sig;
     const focus = document.activeElement?.dataset?.f, typed = pageE.querySelector('#mpcode')?.value || '', name = pageE.querySelector('#mpname')?.value ?? saved, box = el('div', 'in'), b = (f, text, act) => { const e = el('button', '', text); e.dataset.f = f; e.onclick = act; return e };
     const field = (id, label, value, hint, max) => { const l = el('label', '', label), i = el('input'); l.htmlFor = i.id = i.dataset.f = id; i.maxLength = max; i.value = value; i.placeholder = hint; i.autocomplete = 'off'; i.spellcheck = false; box.append(l, i); return i }; box.append(el('h2', '', 'Multiplayer'));
     const levels = () => b('level', `Computer riders: ${mp.level}`, () => { const l = Object.keys(LEVEL); mp.level = l[(l.indexOf(mp.level) + 1) % l.length]; try { localStorage.setItem(KEEP + '.level', mp.level) } catch {} draw() });
+    const far = () => b('km', `Distance: ${km} km`, () => { km = { 3: 5, 5: 10, 10: 20, 20: 3 }[km]; draw() }), light = () => { time ||= G()?.time() || 'dusk'; return b('time', `Time: ${time == 'night' ? 'Night' : 'Dusk'}`, () => { time = time == 'night' ? 'dusk' : 'night'; draw() }) };
     if (!mp.on) {
-      box.append(el('label', '', 'Alone'), b('solo', 'Ride with 3 computer riders', mp.solo), levels(), el('label', '', 'With friends'), el('p', '', 'Ride together with up to 3 friends. One of you hosts on this PC and gives the code to the others. Everyone needs this mod.')); field('mpname', 'Your name', name, 'Rider', 16); box.append(el('br'), b('host', 'Host a ride', startHost));
+      const start = f => () => { mp.solo(); mp.go(f) };
+      box.append(el('label', '', 'Alone, against 3 computer riders'), b('solo', 'Ride with them', start()), b('solorace', 'Race them', start(() => mp.startRace(km))), b('solowatch', 'Watch them race', start(() => { mp.spectate(2); mp.startRace(km) })), el('br'), levels(), far()); if (!inRide()) box.append(light()); box.append( el('label', '', 'With friends'), el('p', '', 'Ride together with up to 3 friends. One of you hosts on this PC and gives the code to the others. Everyone needs this mod.')); field('mpname', 'Your name', name, 'Rider', 16); box.append(el('br'), b('host', 'Host a ride', startHost));
       const c = field('mpcode', 'Invite code from a friend', typed, 'ABCD-EFGH', 12); box.append(b('join', 'Join', () => join(c.value))); if (trying) box.append(b('stop', 'Cancel', leave)); const s = el('p', 'state', state); s.setAttribute('role', 'status');
       box.append(s, el('p', '', 'Give the code to friends only: the PCs connect directly, so players can find out each other’s IP address. To meet, both PCs use public servers. Those see your IP address too, but never the code.'));
     } else {
       if (mp.code) box.append(el('label', '', 'Invite code for your friends'), el('div', 'code', mp.code.slice(0, 4) + '-' + mp.code.slice(4)), b('copy', 'Copy code', async () => toast(await api.mp({ op: 'copy' }) ? 'Code copied' : 'Please type the code')));
+      if (!inRide()) box.append(b('ride', 'Start riding', () => mp.go(near1)), light());
       box.append(el('label', '', `Riders, ${mp.riders.length + 1} of ${MAX}`)); const who = el('div', 'who'), row = (id, n, g) => { const d = el('div'), s = el('span', '', n), m = el('em', '', g); s.style.color = COLOUR[id - 1]; d.append(s, m); who.append(d); return d }; row(mp.id, mp.name + ' (you)', mp.code ? 'host' : '');
       for (const r of mp.riders) {
-        const d = row(r.id, r.name, place(r)); d.querySelector('em').dataset.gap = r.id; if (r.on && !mp.watch) d.append(b('go' + r.id, 'Ride to', () => mp.goTo(r.id))); if (alone() && r.on && r.id !== mp.watch) d.append(b('see' + r.id, 'Watch', () => mp.spectate(r.id)));
+        const d = row(r.id, r.name, place(r)); d.querySelector('em').dataset.gap = r.id; if (r.on && !mp.watch && (inRide() || !r.bot)) d.append(b('go' + r.id, 'Ride to', () => mp.goTo(r.id))); if (alone() && r.id !== mp.watch) d.append(b('see' + r.id, 'Watch', () => mp.spectate(r.id)));
         if (mp.host) d.append(b('kick' + r.id, 'Remove', () => { if (r.bot) return dropBot(r); const p = [...peers.values()].find(p => p.id == r.id); if (p) { say(p, { t: 'no', why: 'The host removed you from the ride.' }); setTimeout(p.gone, 200) } }));
       } box.append(who); if (mp.watch) box.append(b('own', 'Ride yourself again', () => mp.spectate(0)));
       if (mp.host) { if (mp.riders.length < MAX - 1) box.append(b('bot', 'Add a computer rider', addBot)); if (bots().length || alone()) box.append(levels()) }
-      if (alone() && !riding() && G()?.mode() != 'pause') box.append(el('p', '', 'Start a Free Ride and they ride with you. Then come back here for a race.'));
-      if (mp.host) box.append(el('label', '', 'Race for everyone who is riding'), b('km', `Distance: ${km} km`, () => { km = { 3: 5, 5: 10, 10: 20, 20: 3 }[km]; draw() }), b('race', mp.race && !mp.race.over ? 'Restart race' : 'Start race', () => mp.startRace(km))); else box.append(el('p', '', 'The host starts the races.'));
+      if (mp.host) box.append(el('label', '', inRide() ? 'Race for everyone who is riding' : 'Race'), far(), b('race', mp.race && !mp.race.over ? 'Restart race' : 'Start race', () => mp.startRace(km))); else box.append(el('p', '', 'The host starts the races.'));
       box.append(el('p', '', 'While riding: G or cross up is the horn, 1 to 4 or cross down greets the others. Stay close behind another rider for slipstream.'), b('leave', alone() ? 'Ride alone again' : mp.host ? 'End the ride for everyone' : 'Leave', leave));
     }
     box.append(el('br'), b('back', 'Back', () => show(false))); pageE.replaceChildren(box); if (focus) pageE.querySelector(`[data-f="${focus}"]`)?.focus();
   }
   // opened while riding, closing rides on; opened from a menu, closing returns to that menu
-  const show = v => { if (v == mp.page || !pageE) return; if (!v && !mp.on) keepName(); mp.page = v; pageE.classList.toggle('on', v); if (v) { back = riding(); if (back) NB.pause(); shape = ''; draw(); pageE.querySelector(mp.on ? 'button' : '[data-f=solo]')?.focus() } else { document.activeElement?.blur?.(); if (back) NB.resume(); back = false } };
+  const show = v => { if (v == mp.page || !pageE) return; if (!v && !mp.on) keepName(); mp.page = v; cover(); pageE.classList.toggle('on', v); if (v) { back = riding(); if (back) NB.pause(); shape = ''; draw(); pageE.querySelector(mp.on ? 'button' : '[data-f=solo]')?.focus() } else { document.activeElement?.blur?.(); if (back) NB.resume(); back = false } };
   const closeAll = () => { back = false; show(false); NB.close?.() };
   mp.open = () => show(true);
   // the controller on this page: cross moves, A presses, B and Menu close
