@@ -1,12 +1,19 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "fs";
 const { patch, PATCHES } = require("../mod/patches.cjs");
-(globalThis as any).window = globalThis; await import("../mod/nb.js");
+(globalThis as any).window = globalThis; (globalThis as any).addEventListener ??= () => {}; await import("../mod/nb.js"); await import("../mod/ride.js");
 const NB = (globalThis as any).NB, hosts = require("../mod/hosts.cjs"), k = (x: number) => x / 3.6;
 test("anchor missing or doubled stops the build", () => { const p = [{ area: "view", why: "x", find: "ab", put: "c" }]; expect(() => patch("zz", p)).toThrow(); expect(() => patch("abab", p)).toThrow(); expect(patch("ab$&", p)).toBe("c$&") });
 test("fov starts at 100 km/h", () => { NB.S.power = 1; expect(NB.fovAt(k(100))).toBe(0); expect(NB.fovAt(k(60))).toBe(0) });
 test("fov full at 300 km/h", () => { NB.S.power = 1; expect(NB.fovAt(k(300))).toBeCloseTo(12); expect(NB.fovAt(k(400))).toBeCloseTo(12) });
 test("neutral at 0 %", () => { NB.S.power = 0; for (let v = 0; v < 120; v += 7) { expect(NB.fovAt(v)).toBe(0); expect(NB.blur(v)).toBe(1); expect(NB.blurCap(v)).toBe(2); expect(NB.edgeAt(v)).toBe(.13); expect(NB.wind(v)).toBe(1); for (const a of [0, 1, 2]) expect(Math.abs(NB.shake(3.3, v, a))).toBe(0) } NB.S.power = 1 });
+test("ride cam: off changes nothing, on fades in, every slider has its part", () => {
+  const rd = NB.rd, all = () => [rd.fov(), rd.up(), rd.back(), rd.look(), rd.lean(), rd.deep(), rd.blur(k(200)), Math.abs(rd.shake(1.234, k(200), 0)), rd.lens.value, rd.maxV.value - .13]; NB.G = { nbRide: false }; rd.tick(1);
+  expect(all().every(x => Math.abs(x) < 1e-9)).toBe(true); expect(rd.dash()).toBe(false); NB.G.nbRide = true; rd.tick(.1); const some = all(); rd.tick(1); all().forEach((x, i) => expect(x).toBeGreaterThan(some[i])); expect(rd.dash()).toBe(true);
+  NB.G = { nbRide: true, nbRdLean: 0, nbRdDeep: 0, nbRdBlur: 0, nbRdLens: 0, nbRdShake: 0, nbRdDash: false }; rd.tick(1); expect([rd.lean(), rd.deep(), rd.blur(60), rd.lens.value, rd.shake(1.234, 60, 1), rd.fov()].every(x => Math.abs(x) < 1e-9)).toBe(true); expect(rd.dash()).toBe(false);
+  NB.G.nbRdLean = "x"; expect(rd.lean()).toBeCloseTo(.24); NB.G = { nbRide: false }; rd.tick(1); NB.G = {};
+  const list: any[] = [], sets: any = { dusk: {}, night: {} }; NB.looks(list, sets); expect(list.length).toBe(7); for (const [n] of list) { expect(NB.lookNotes[n]).toBeTruthy(); expect(sets.dusk[n].sat.length + sets.night[n].sat.length).toBe(6) }
+});
 test("each effect has its own slider", () => {
   const all = () => [NB.fovAt(k(300)), NB.blur(k(300)), NB.edgeAt(k(300)), NB.wind(k(300)), Math.abs(NB.shake(3.3, k(300), 0))], base = all();
   ["view", "blur", "edge", "wind", "shake"].forEach((n, i) => { NB.S = { power: 1, [n]: 0 }; all().forEach((x, j) => j == i ? expect(x).toBeLessThan(base[j]) : expect(x).toBeCloseTo(base[j])) });

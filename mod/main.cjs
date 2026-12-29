@@ -97,7 +97,7 @@ function change() {
   const { PATCHES, BOOT, INDEX, patch } = require('./patches.cjs'), dist = path.join(GAME, 'dist'), names = fs.readdirSync(path.join(dist, 'assets'));
   const one = re => { const f = names.filter(n => re.test(n)); if (f.length != 1) throw new Error('unknown game files'); return 'assets/' + f[0] };
   const out = [[one(/^main-.*\.js$/), PATCHES], [one(/^boot-.*\.js$/), BOOT], ['index.html', INDEX]].map(([f, list]) => ['/' + f, patch(fs.readFileSync(path.join(dist, f), 'utf8'), list)]);
-  for (const [f, text] of out) served.set(f, text); served.set('/', served.get('/index.html')); for (const f of ['nb.js', 'phone.js', 'music.js', 'sky.js', 'mp.js']) served.set('/' + f, fs.readFileSync(path.join(__dirname, f), 'utf8')); served.set('/nb.js', served.get('/nb.js') + `;NB.version=${JSON.stringify(require('./package.json').version)};`);
+  for (const [f, text] of out) served.set(f, text); served.set('/', served.get('/index.html')); for (const f of ['nb.js', 'ride.js', 'phone.js', 'music.js', 'sky.js', 'mp.js']) served.set('/' + f, fs.readFileSync(path.join(__dirname, f), 'utf8')); served.set('/nb.js', served.get('/nb.js') + `;NB.version=${JSON.stringify(require('./package.json').version)};`);
 }
 const info = JSON.parse(fs.readFileSync(path.join(GAME, 'package.json'), 'utf8')); app.setVersion(info.version); app.setAppPath(GAME);
 try {

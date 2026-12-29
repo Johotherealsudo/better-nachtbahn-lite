@@ -24,6 +24,8 @@ One click: Start menu, **Uninstall Better Nachtbahn**. It is also in the Windows
 - **Computer riders**: nobody online? Ride and race against up to three of them, in four levels from Easy to Insane, without any network. Or lean back and watch one, from four cameras.
 - **Speed feel** (Settings, Game, Riding): wider view, more blur, louder wind and trembling at high speed, from 0 to 150 %. The bike itself is no faster.
 - **Speed feel, advanced**: one slider for every effect, and the speeds where they start and are full.
+- **Ride cam** (Settings, Game, or **F7** while riding): a small wide camera on the tank. The bike leans deep in the picture and the camera goes with it, cars and trees smear, the speedometer is a blur, the lens bends and the engine shakes. Every part has its own slider. The bike rides as before.
+- **Colour looks** (Settings, Game, Colour): seven more, from Grey day and Golden hour to Old film and Black and white.
 - **Dusk sky and Night sky** (Settings, Game, Colour): eight skies from Golden hour to Milky Way, or your own 360° panorama. Light, haze and reflections follow the sky. It can be turned and made brighter or darker. By night every sky is dimmed to the dark. A preview beside the settings shows every sky as you choose.
 - **Music** in the main and pause menu, or F8 while riding, opens the mod's own SoundCloud page: search with filters, Discover, Charts, your feed, likes, playlists, albums, stations, follows and history, with mouse, keyboard or controller. Songs have their own page with comments and related songs, artists have theirs with all their music. Like, repost, follow, Next up, stations and copying a link work right there; adding to a playlist and writing a comment open SoundCloud's own page. Songs play only when you are signed in; you sign in on SoundCloud's own page.
 - **Spotify** (Music, Spotify): your own Spotify app plays on this PC, the phone shows its cover, title and artist, and the song buttons work. You pick songs in the Spotify app or on your real phone, with this PC as the device. Search, playlists, likes and the volume stay in Spotify. The mod needs no Spotify login.
@@ -55,6 +57,8 @@ One of you clicks **Multiplayer**, **Host a ride** and sends the invite code to 
 There is no game server. The host's PC runs the ride and the others connect straight to it, in most home networks without any router settings. Some networks, such as mobile data or offices, do not allow that. When the host leaves, the ride ends.
 
 **Privacy:** play with people you trust, because players can find out each other's IP address. To meet, the PCs use two public WebTorrent trackers and the STUN servers of Cloudflare and Google. Those see your IP address. What the PCs tell each other there is encrypted with the invite code, which the servers never get. Nothing is sent while you do not host or join.
+
+![Ride cam](docs/ridecam.jpg)
 
 ![Golden hour](docs/sky.jpg)
 

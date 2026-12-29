@@ -38,18 +38,18 @@
     fovNow: 0, fovT: 0,
     // the same, eased over time so a crash or a restart does not snap
     fov(v) {
-      NB.skyTick(); const now = performance.now(), dt = Math.min(.1, (now - NB.fovT) / 1000); NB.fovT = now;
-      return NB.fovNow += (NB.fovAt(v) - NB.fovNow) * (1 - Math.exp(-dt * 4));
+      NB.skyTick(); const now = performance.now(), dt = Math.min(.1, (now - NB.fovT) / 1000); NB.fovT = now; NB.rd.tick(dt);
+      NB.fovNow += (NB.fovAt(v) - NB.fovNow) * (1 - Math.exp(-dt * 4)); return NB.fovNow + NB.rd.fov();
     },
-    blur: v => 1 + .7 * part(v, 'blur'),
-    blurCap: v => 2 + 1.4 * part(v, 'blur'),
+    blur: v => 1 + .7 * part(v, 'blur') + NB.rd.blur(v),
+    blurCap: v => 2 + 1.4 * part(v, 'blur') + 2 * NB.rd.blur(v),
     // share of the exposure the road beside the bike gets; the game itself uses .13
     edge: { value: .13 },
     edgeAt: v => Math.min(1, .13 + .32 * part(v, 'edge')),
     // factor on the loudness of the rushing air; the square root makes it audible soon after the start speed
     wind: v => 1 + 1.5 * Math.sqrt(line(v)) * NB.S.power * (NB.S.wind ?? 1),
     // radians; axis 0 pitch, 1 yaw, 2 roll
-    shake: (t, v, axis) => [.0011, .0007, .0016][axis] * wave(t, [71, 53, 47][axis], axis * 2.3) * part(v, 'shake'),
+    shake: (t, v, axis) => [.0011, .0007, .0016][axis] * wave(t, [71, 53, 47][axis], axis * 2.3) * part(v, 'shake') + NB.rd.shake(t, v, axis),
     pause() {}, resume() {}, riding: () => false, open() {}, old: null, // these and the next line are set by the game bundle
     G: {}, save() {}, files: {}, hush() {}, title() {}, vol: () => 1, skyShow() {},
     now: null, art: '', musicOpen: () => false, musicShow() {}, musicHeard() {}, rev: 0, on: false, shown: false, dirty: true, night: false,
