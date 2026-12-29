@@ -107,6 +107,9 @@ try {
     const text = u.host == 'game' && served.get(u.pathname); if (!text) return answer(q);
     const base = await answer(new Request('app://game/index.html')), headers = new Headers(base.headers); headers.set('content-type', /\.js$/.test(u.pathname) ? 'text/javascript' : 'text/html'); return new Response(text, { headers });
   });
+  // the update button: get, look (asked by the player), quiet (once per start) and go
+  const up = require('./update.cjs')({ app, net, now: require('./package.json').version, game: info.version, tell: x => { for (const w of BrowserWindow.getAllWindows()) if (w.webContents.getURL().startsWith('app://game/index.html')) w.webContents.send('nb:up', x) } });
+  ipcMain.handle('nb:up', (e, d) => !isGame(e) ? null : d == 'look' ? up.look(true) : d == 'quiet' ? up.look(false) : d == 'go' ? up.go() : up.get());
   app.whenReady().then(() => session.defaultSession.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'bridge.cjs') }));
 } catch (e) {
   served.clear(); app.whenReady().then(() => dialog.showMessageBox({ type: 'info', title: 'Better Nachtbahn', message: 'The mod does not fit this version of NACHTBAHN.', detail: `The game starts without it. Look for a newer version of the mod.\n\n${e.message}` }));

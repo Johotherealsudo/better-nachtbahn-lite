@@ -59,6 +59,7 @@
     # Electron takes app.asar before the folder app, so the game's file gets another name. After a game update the new one counts.
     $asar = "$game\resources\app.asar"; if (Test-Path -LiteralPath $asar) { Move-Item -LiteralPath $asar -Destination "$game\resources\game.asar" -Force }
 
+    if ($env:NACHTBAHN_MOD_TEST) { Write-Host 'Done, without entries in Windows.'; return }
     # ---- one click to remove it: Start menu and Windows' list of installed apps ----
     $run = "-NoProfile -ExecutionPolicy Bypass -File `"$app\uninstall.ps1`""; $ps = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
     $l = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Programs'))\Uninstall Better Nachtbahn.lnk")

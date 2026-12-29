@@ -17,6 +17,22 @@
       <h3>New in the mod</h3><p>Speed feel, dusk and night skies, SoundCloud and Spotify on the phone, multiplayer for four and the computer riders.</p>
       <h3>Parts by others</h3><p>Ad blocker: @ghostery/adblocker, Mozilla Public License 2.0 (github.com/ghostery/adblocker). Its lists: EasyList, EasyPrivacy and EasyList Germany by The EasyList authors (easylist.to), Creative Commons Attribution-ShareAlike 3.0.</p>
       <p>Music comes from SoundCloud or from the player's own Spotify app. Both belong to their owners and have nothing to do with this mod. The songs belong to their artists.</p></div><h3 class="nbgame">The game's own credits</h3>`,
+    // the update button, in Settings, Game and, when there is something new, in the main menu
+    up: { state: 'idle' },
+    // the game builds these rows for two pages, the settings and its own music page; only the settings show them
+    upPanels: [], get upPanel() { return NB.upPanels.find(p => p.pg?.id == 'p-settings') },
+    upRows: panel => { NB.upPanels.push(panel); return [{ t: 'head', n: 'Better Nachtbahn' },
+      { k: 'nbVer', t: 'act', n: 'Version of the mod', v: () => NB.version, d: () => 'The version of Better Nachtbahn you are playing. New versions are on github.com/Johotherealsudo/better-nachtbahn.', f() {} },
+      { k: 'nbUp', t: 'act', n: 'Update the mod', v: () => ({ checking: 'Looking…', none: 'Up to date', failed: 'No answer', found: 'Update now', game: 'Update the game first', loading: 'Updating…', broken: 'Try again', done: 'Updated' })[NB.up.state] || 'Look now',
+        d: () => ({ found: `Version ${NB.up.next} is there. The game closes and opens again by itself after about half a minute. Settings and scores stay.`, game: `Version ${NB.up.next} needs NACHTBAHN ${NB.up.needs}. Update the game above, then install the mod again with the command from its page.`, loading: 'The game closes now and opens again by itself.', broken: `Version ${NB.up.next} could not be installed. Check the internet connection and try again.`, none: 'You have the newest version of the mod.', failed: 'GitHub could not be reached. Check the internet connection and try again.', done: `The mod is now version ${NB.version}.` })[NB.up.state] || 'Looks for a newer version of the mod on GitHub.', f: () => NB.upGo() }] },
+    upGo() {
+      if (NB.mp?.game && NB.mp.game.mode() != 'menu') return NB.upPanel?.say('End the ride first: the mod is never updated while you ride.');
+      return window.nbmod?.up(['found', 'broken'].includes(NB.up.state) ? 'go' : 'look');
+    },
+    upNews(x) {
+      if (!x) return; NB.up = x; const p = NB.upPanel, b = document.querySelector('#p-start [data-a=nbup]'); p?.sync(); if (p?.cur?.k == 'nbUp') p.tell(p.cur);
+      if (b) { b.hidden = !['found', 'loading', 'broken'].includes(x.state); b.textContent = x.state == 'loading' ? 'Updating…' : `Update the mod to ${x.next}` }
+    },
     // extra degrees of view
     fovAt: v => Math.min(30, 12 * part(v, 'view')),
     fovNow: 0, fovT: 0,
@@ -87,7 +103,7 @@
   }, true);
   // the song as the website or the Spotify app tells it
   const css = '#nbcred .t{font-size:30px;font-weight:600;line-height:1.2;color:#fff;margin:0 0 6px}#menu .cred .nbgame{font-size:22px;margin:30px 0 8px;padding-top:22px;border-top:1px solid #ffffff2e}';
-  addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = css; document.head.append(st) });
+  addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = css + '#menu button[hidden]{display:none}'; document.head.append(st) });
   api?.onClose(() => NB.musicShow(false));
   const tell = x => {
       const was = NB.now; NB.now = x.title ? { title: String(x.title), artist: String(x.artist || ''), paused: !!x.paused, href: x.href || '', pos: +x.pos || 0, dur: +x.dur || 0, liked: !!x.liked, shuffle: !!x.shuffle, repeat: x.repeat || '', off: x.off || [] } : null; const now = NB.now;
@@ -98,4 +114,6 @@
     if (x.title !== undefined) { const was = songs.sc; songs.sc = x.title ? x : null; if (spotify() && x.title && !x.paused && was?.paused !== false) NB.source('sc'); else if (!spotify()) tell(x) } NB.musicHeard(x);
   });
   api?.onSpotify(NB.heardSpotify = x => { songs.sp = x.title ? x : null; NB.spotify = x.broken ? 'broken' : x.none ? 'none' : 'there'; if (spotify()) tell(x); NB.musicHeard({ spotify: true }) });
+  // a newer version of the mod: one quiet look per start, and none when the player has switched "Look for updates" off
+  api?.onUp?.(NB.upNews); const begin = setInterval(async () => { if (!NB.upPanel || !document.querySelector('#p-start [data-a=nbup]')) return; clearInterval(begin); const x = await api?.up?.('get'); NB.upNews(x); if (x?.state == 'idle' && await window.desktop?.update?.auto?.().catch(() => false)) api.up('quiet') }, 300);
 })();
