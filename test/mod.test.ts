@@ -14,6 +14,12 @@ test("each effect has its own slider", () => {
   NB.S = { power: 1, from: 200, full: 150 }; expect(NB.fovAt(k(199))).toBe(0); expect(NB.fovAt(k(210))).toBeCloseTo(12);
   NB.S = { power: 1.5, view: 2, edge: 2, wind: 2 }; expect(NB.fovAt(k(300))).toBe(30); expect(NB.edgeAt(k(300))).toBe(1); expect(NB.wind(k(300))).toBe(5.5); NB.S = { power: 1 };
 });
+test("song buttons: chosen, swapped, fixed ones refused", () => {
+  NB.G = { nbNext: 5, nbPrev: 4, nbPlay: 3 }; const got: string[] = []; NB.files = { next: () => got.push("next"), prev: () => got.push("prev"), play: () => got.push("play") };
+  for (const n of [5, 4, 3, 15, 14]) expect(NB.pad(n)).toBe(true); expect(got).toEqual(["next", "prev", "play", "next", "prev"]); expect(NB.pad(2)).toBe(false);
+  expect(NB.setPad("nbNext", 0)).toContain("fixed job"); expect(NB.G.nbNext).toBe(5); expect(NB.setPad("nbNext", 4)).toContain("swapped"); expect(NB.G).toEqual({ nbNext: 4, nbPrev: 5, nbPlay: 3 });
+  expect(NB.setPad("nbPlay", 15)).toBe(""); expect(NB.songOf(15)).toBe("play"); expect(NB.songOf(3)).toBeNull();
+});
 test("hosts: SoundCloud and its login only", () => {
   for (const u of ["https://soundcloud.com/discover", "https://secure.soundcloud.com/x", "https://accounts.google.com/o", "https://accounts.google.de/x"]) expect(hosts.page(u)).toBe(true);
   for (const u of ["", "http://soundcloud.com/a", "https://soundcloud.com.evil.de/", "https://evilsoundcloud.com/", "https://accounts.google.evil.de/", "about:blank", "https://soundcloud.com@evil.de/", "javascript:alert(1)", "file:///etc/passwd", "app://game/index.html", "https://soundcloud.com:99/"]) expect(hosts.page(u)).toBe(false);
@@ -26,5 +32,5 @@ test("ads: ads and trackers are blocked, music and login are not", () => {
   for (const [u, t] of [["https://api-v2.soundcloud.com/search?q=a", "xhr"], ["https://api-v2.soundcloud.com/media/soundcloud:tracks:1/x/stream/hls", "xhr"], ["https://cf-hls-media.sndcdn.com/media/0/1/a.128.mp3", "xhr"], ["https://i1.sndcdn.com/artworks-a-t500x500.jpg", "image"], ["https://a-v2.sndcdn.com/assets/0-abc.js", "script"], ["https://secure.soundcloud.com/web-auth", "subFrame"], ["https://api-auth.soundcloud.com/oauth/authorize", "xhr"], ["https://dwt.soundcloud.com/js", "xhr"], ["https://accounts.google.com/gsi/client", "script"]]) expect([u, r(u, t)]).toEqual([u, false]);
   expect(r("https://www.google-analytics.com/analytics.js", "script", "https://accounts.google.com/")).toBe(false);
 });
-test("English only", () => { for (const f of ["nb.js", "main.cjs", "hosts.cjs", "patches.cjs", "bridge.cjs"]) expect(require("fs").readFileSync(import.meta.dir + "/../mod/" + f, "utf8")).not.toMatch(/[äöüßÄÖÜ]|Zur|lädt| ist | nicht /) });
+test("English only", () => { for (const f of ["nb.js", "main.cjs", "hosts.cjs", "patches.cjs", "bridge.cjs", "sky.js"]) expect(require("fs").readFileSync(import.meta.dir + "/../mod/" + f, "utf8")).not.toMatch(/[äöüßÄÖÜ]|Zur|lädt| ist | nicht /) });
 test("physics and traffic stay untouched", () => { for (const p of PATCHES) { expect(["view", "sound", "phone", "menu"]).toContain(p.area); expect(p.put).not.toMatch(/\bX\.\w+\s*[-+*\/]?=(?!=)/) } });

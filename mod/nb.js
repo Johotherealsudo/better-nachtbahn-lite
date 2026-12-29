@@ -28,9 +28,37 @@
     wind: v => 1 + 1.5 * Math.sqrt(line(v)) * NB.S.power * (NB.S.wind ?? 1),
     // radians; axis 0 pitch, 1 yaw, 2 roll
     shake: (t, v, axis) => [.0011, .0007, .0016][axis] * wave(t, [71, 53, 47][axis], axis * 2.3) * part(v, 'shake'),
-    pause() {}, resume() {}, riding: () => false, open() {}, old: null, // the first three are set by the game bundle
+    pause() {}, resume() {}, riding: () => false, open() {}, old: null, // these and the next line are set by the game bundle
+    G: {}, save() {}, files: {}, hush() {}, title() {}, vol: () => 1, skyShow() {},
     rev: 0, on: false, dirty: true, night: false,
   };
+
+  // ---- songs on the controller: three buttons the player chooses in Settings, Controls ----
+  const BUTTON = { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'Left trigger', 7: 'Right trigger', 8: 'View', 9: 'Menu', 10: 'Left stick press', 11: 'Right stick press', 12: 'Cross up', 13: 'Cross down', 14: 'Cross left', 15: 'Cross right' };
+  const FREE = [3, 4, 5, 10, 11, 12, 13, 14, 15], SONG = { nbNext: ['Next song', 'next'], nbPrev: ['Previous song', 'prev'], nbPlay: ['Pause or play music', 'play'] };
+  // what a button does for the music; the cross skips as well as long as it has no other song job
+  NB.songOf = n => { const k = Object.keys(SONG).find(k => NB.G[k] === n); return k ? SONG[k][1] : n == 15 ? 'next' : n == 14 ? 'prev' : null };
+  NB.pad = n => { const s = NB.songOf(n); if (!s) return false; NB.song(s) || NB.files[s]?.(); return true };
+  // gives button n to job k; the job that had it gets the old one. Returns what to tell the player
+  NB.setPad = (k, n) => {
+    if (!FREE.includes(n)) return `${BUTTON[n] || 'This button'} has a fixed job and cannot be chosen.`;
+    const other = Object.keys(SONG).find(x => x != k && NB.G[x] === n); if (other) NB.G[other] = NB.G[k]; NB.G[k] = n; NB.save();
+    return other ? `${BUTTON[n]} was used for “${SONG[other][0]}”. The two are swapped now.` : '';
+  };
+  let wait = null, open = false;
+  NB.padRows = panel => Object.entries(SONG).map(([k, [n]]) => ({ k, t: 'act', n, v: () => BUTTON[NB.G[k]] || 'Not set', f: () => listen(k, panel),
+    d: () => 'Press Enter, then the new button on the controller. Works while riding, for SoundCloud and your own files.' + ([4, 5].includes(NB.G[k]) ? ' With the manual gearbox RB and LB change gear, and the cross skips songs.' : '') }));
+  function listen(k, panel) {
+    done(); const there = [...navigator.getGamepads?.() || []].some(p => p && p.buttons.length > 9); // one that sleeps shows up with its first press
+    const el = panel.rows[k].el; el.classList.add('wait'); el.querySelector('output').textContent = 'Press a button'; panel.say(there ? 'Press the new button on the controller, or Esc to keep the old one.' : 'No controller found yet. Connect it and press the new button, or Esc to keep the old one.');
+    wait = { k, panel, el, t: setTimeout(done, 8000) }; panel.off = () => done(); // the game's own mark for a row that waits, so its help text stays away
+  }
+  function done(say) { if (!wait) return; const w = wait; wait = null; clearTimeout(w.t); w.el.classList.remove('wait'); w.panel.off = null; w.panel.sync(); if (say) w.panel.say(say) }
+  NB.busy = () => open || !!wait;
+  // sees every press on the controller before the game does; true when it was meant for the mod
+  NB.padIn = n => { if (wait) { done(NB.setPad(wait.k, n)); return true } if (open) { if (n == 1 || n == 9) show(false); return true } return false };
+  NB.song = () => false;
+  let show = () => {};
   if (typeof document === 'undefined') return;
 
   // ---- phone screen: a canvas the game draws over its map while a song is loaded ----
@@ -70,35 +98,40 @@
   #nb.on{display:flex}#nb .bar{display:flex;gap:8px;background:#05070a;padding:6px 3vw}#nb .gap{flex:1}
   #nb button{background:none;border:0;color:#dfe6ec;padding:8px 14px;font:inherit;cursor:pointer}#nb button:hover,#nb button:focus-visible{background:#e0452f;color:#fff;outline:0}
   #nb .site{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;color:#a9b6c1}`;
-  let el, open = false, rode = false; const $ = s => el.querySelector(s);
+  let el, rode = false; const $ = s => el.querySelector(s);
   function build() {
     const st = document.createElement('style'); st.textContent = css; document.head.append(st);
     el = document.createElement('div'); el.id = 'nb'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'SoundCloud');
-    el.innerHTML = `<div class="bar"><button id="nbback">‹ Back</button><button id="nbhome">Home</button><span class="gap"></span><button id="nbx">Return to game (F8)</button></div><div class="site" role="status">Loading SoundCloud…</div>`;
+    el.innerHTML = `<div class="bar"><button id="nbback">‹ Back</button><button id="nbhome">Home</button><span class="gap"></span><button id="nbx">Return to game (F8 or B)</button></div><div class="site" role="status">Loading SoundCloud…</div>`;
     document.body.append(el);
     $('#nbback').onclick = () => api?.nav('back'); $('#nbhome').onclick = () => api?.nav('home'); $('#nbx').onclick = () => show(false);
     new ResizeObserver(place).observe($('.site'));
   }
   const place = () => { if (open) { const r = $('.site').getBoundingClientRect(); api?.place({ x: r.x, y: r.y, width: r.width, height: r.height }) } };
   // opened while riding, closing rides on; opened from a menu, closing returns to that menu
-  function show(v) {
+  show = v => {
     if (v == open || !el) return; open = v; el.classList.toggle('on', v);
     if (v) { rode = NB.riding(); if (rode) NB.pause(); place() } else { api?.place(null); if (rode) NB.resume(); rode = false }
-  }
+  };
   NB.open = () => show(true);
-  // true when SoundCloud has a song to skip; otherwise the game skips the player's own files
-  NB.skip = d => { if (!NB.on) return false; api?.nav(d > 0 ? 'next' : 'prev'); return true };
+  // next, prev or play; true when SoundCloud has a song, otherwise the player's own files are meant
+  NB.song = s => { if (!NB.on) return false; api?.nav(s); return true };
+  // SoundCloud follows Master volume, Mute and its own slider
+  let vol = -1; setInterval(() => { const k = NB.vol(); if (k !== vol) api?.vol(vol = k) }, 100);
+  addEventListener('pointerdown', () => done(), true); addEventListener('blur', () => done());
   // registered before the game's own listeners: while the page is open no key reaches the game
   for (const type of ['keydown', 'keyup', 'keypress']) addEventListener(type, e => {
     if (e.code == 'F8') { e.preventDefault(); e.stopImmediatePropagation(); if (type == 'keydown' && !e.repeat) show(!open); return }
+    if (wait) { e.preventDefault(); e.stopImmediatePropagation(); if (type == 'keydown' && !e.repeat) done(); return }
     if (!open) return; e.stopImmediatePropagation(); if (type == 'keydown' && e.code == 'Escape') { e.preventDefault(); show(false) }
   }, true);
   let art = '';
   api?.onClose(() => show(false));
   api?.onState(x => {
     if (x.error) { $('.site').textContent = x.error; if (x.title === undefined) return } else if (x.ready) { $('.site').textContent = ''; return }
-    now = x.title ? { title: String(x.title), artist: String(x.artist || ''), paused: !!x.paused } : null;
+    const was = now; now = x.title ? { title: String(x.title), artist: String(x.artist || ''), paused: !!x.paused } : null;
     const a = now && x.cover || ''; if (a != art) { art = a; cover = null; if (a) { const i = new Image(); i.onload = () => { if (art == a) { cover = i; paint() } }; i.src = a } }
+    if (now && !now.paused) { if (!was || was.paused) NB.hush(); if (was?.title != now.title) NB.title(now) }
     paint();
   });
   document.readyState == 'loading' ? addEventListener('DOMContentLoaded', build) : build();

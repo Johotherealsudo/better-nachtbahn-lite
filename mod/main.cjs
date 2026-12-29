@@ -11,6 +11,15 @@ const READ = `(()=>{const s=navigator.mediaSession,m=s&&s.metadata,q=x=>document
  const img=q('.playbackSoundBadge .image span,.playbackSoundBadge [style*="background-image"]'),bg=img&&/url\\("?([^")]+)/.exec(img.style.backgroundImage);
  const title=m&&m.title||q('.playbackSoundBadge__titleLink')?.getAttribute('title')||'';
  return{title,artist:m&&m.artist||q('.playbackSoundBadge__lightLink')?.getAttribute('title')||'',cover:m&&m.artwork&&m.artwork.length?m.artwork[m.artwork.length-1].src:bg?bg[1]:'',paused:b?!b.classList.contains('playing'):s?.playbackState!='playing'}})()`;
+// The site sets the volume of its player itself. Between the two sits a factor the game chooses; the site goes on seeing its own value.
+let vol = 1;
+const LOUD = k => `(()=>{const P=HTMLMediaElement.prototype;if(!window.__nbv){const d=Object.getOwnPropertyDescriptor(P,'volume'),own=new WeakMap,all=new Set,play=P.play,
+ n=window.__nbv={k:1,all,put(e){if(!own.has(e))own.set(e,d.get.call(e));all.add(e);d.set.call(e,own.get(e)*n.k)}};
+ Object.defineProperty(P,'volume',{...d,get(){return own.has(this)?own.get(this):d.get.call(this)},set(v){d.set.call(this,v);own.set(this,d.get.call(this));n.put(this)}});
+ P.play=function(){n.put(this);return play.apply(this,arguments)}}
+ if(__nbv.k!==${k}){__nbv.k=${k};for(const e of __nbv.all)__nbv.put(e)}})()`;
+const loud = () => { if (view && !view.webContents.isDestroyed()) view.webContents.executeJavaScript(LOUD(vol)).catch(() => {}) };
+ipcMain.on('nb:vol', (e, k) => { if (isGame(e) && k >= 0 && k <= 1) { vol = k; loud() } });
 function guard(c) {
   c.setWindowOpenHandler(({ url }) => hosts.popup(url) ? { action: 'allow', overrideBrowserWindowOptions: { width: 520, height: 720, autoHideMenuBar: true, fullscreen: false, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } } } : { action: 'deny' });
   c.on('will-navigate', e => { if (!hosts.page(e.url)) e.preventDefault() }); c.on('will-redirect', e => { if (e.isMainFrame && !hosts.page(e.url)) e.preventDefault() });
@@ -24,6 +33,7 @@ function open() {
   guard(c); win.contentView.addChildView(v);
   c.on('before-input-event', (e, i) => { if (i.type == 'keyDown' && i.key == 'F8') { e.preventDefault(); send('nb:close') } });
   c.on('did-fail-load', (_, code, __, ___, main) => { if (main && code != -3) send('nb:state', { error: 'SoundCloud cannot be reached. Are you online?' }) });
+  c.on('did-navigate', loud); c.on('dom-ready', loud);
   c.on('did-finish-load', () => send('nb:state', { ready: true }));
   c.on('render-process-gone', () => { drop(); send('nb:state', { error: 'SoundCloud crashed. Close this page and open it again.', title: '' }) });
   c.loadURL(HOME).catch(() => {}); clearInterval(timer); timer = setInterval(read, 1000);
@@ -48,7 +58,7 @@ ipcMain.on('nb:place', (e, r) => {
   view.setBounds({ x: Math.round(r.x), y: Math.round(r.y), width: Math.max(1, Math.round(r.width)), height: Math.max(1, Math.round(r.height)) });
 });
 ipcMain.on('nb:nav', (e, n) => { if (!isGame(e) || !view) return; const c = view.webContents, h = c.navigationHistory; if (n == 'back' && h.canGoBack()) h.goBack(); else if (n == 'home') c.loadURL(HOME).catch(() => {});
-  else if (n == 'next' || n == 'prev') { c.executeJavaScript(`document.querySelector('.playControls__${n}')?.click()`, true).catch(() => {}); setTimeout(read, 400) } });
+  else if (n == 'next' || n == 'prev' || n == 'play') { c.executeJavaScript(`document.querySelector('.playControls__${n}')?.click()`, true).catch(() => {}); setTimeout(read, 400) } });
 
 // ---- start the game with the mod's changes ----
 const GAME = path.join(process.resourcesPath, 'game.asar'), served = new Map();
