@@ -9,8 +9,8 @@ test("fov full at 300 km/h", () => { NB.S.power = 1; expect(NB.fovAt(k(300))).to
 test("neutral at 0 %", () => { NB.S.power = 0; for (let v = 0; v < 120; v += 7) { expect(NB.fovAt(v)).toBe(0); expect(NB.blur(v)).toBe(1); expect(NB.blurCap(v)).toBe(2); expect(NB.edgeAt(v)).toBe(.13); expect(NB.wind(v)).toBe(1); for (const a of [0, 1, 2]) expect(Math.abs(NB.shake(3.3, v, a))).toBe(0) } NB.S.power = 1 });
 test("ride cam: off changes nothing, on fades in, every slider has its part", () => {
   const rd = NB.rd, all = () => [rd.fov(), rd.up(), rd.back(), rd.look(), rd.lean(), rd.deep(), rd.blur(k(200)), Math.abs(rd.shake(1.234, k(200), 0)), rd.lens.value, rd.maxV.value - .13]; NB.G = { nbRide: false }; rd.tick(1);
-  expect(all().every(x => Math.abs(x) < 1e-9)).toBe(true); expect(rd.dash()).toBe(false); NB.G.nbRide = true; rd.tick(.1); const some = all(); rd.tick(1); all().forEach((x, i) => expect(x).toBeGreaterThan(some[i])); expect(rd.dash()).toBe(true);
-  NB.G = { nbRide: true, nbRdLean: 0, nbRdDeep: 0, nbRdBlur: 0, nbRdLens: 0, nbRdShake: 0, nbRdDash: false }; rd.tick(1); expect([rd.lean(), rd.deep(), rd.blur(60), rd.lens.value, rd.shake(1.234, 60, 1), rd.fov()].every(x => Math.abs(x) < 1e-9)).toBe(true); expect(rd.dash()).toBe(false);
+  expect(all().every(x => Math.abs(x) < 1e-9)).toBe(true); expect(rd.veiled()).toBe(false); NB.G.nbRide = true; rd.tick(.1); const some = all(); rd.tick(1); all().forEach((x, i) => expect(x).toBeGreaterThan(some[i])); expect(rd.veiled()).toBe(true);
+  NB.G = { nbRide: true, nbRdLean: 0, nbRdDeep: 0, nbRdBlur: 0, nbRdLens: 0, nbRdShake: 0, nbVeil: 'off' }; rd.tick(1); expect([rd.lean(), rd.deep(), rd.blur(60), rd.lens.value, rd.shake(1.234, 60, 1), rd.fov()].every(x => Math.abs(x) < 1e-9)).toBe(true); expect(rd.veiled()).toBe(false);
   NB.G.nbRdLean = "x"; expect(rd.lean()).toBeCloseTo(.24); NB.G = { nbRide: false }; rd.tick(1); NB.G = {};
   const list: any[] = [], sets: any = { dusk: {}, night: {} }; NB.looks(list, sets); expect(list.length).toBe(7); for (const [n] of list) { expect(NB.lookNotes[n]).toBeTruthy(); expect(sets.dusk[n].sat.length + sets.night[n].sat.length).toBe(6) }
 });
@@ -97,3 +97,9 @@ test("Look for updates and Camera look are two switches", () => { const l = PATC
 test("the update button compares versions as numbers and takes nothing but versions", () => { const { newer } = require("../mod/update.cjs"); expect(newer("2.10.0", "2.9.9")).toBe(true); expect(newer("2.6.0", "2.6.0")).toBe(false); expect(newer("2.5.9", "2.6.0")).toBe(false); for (const x of ["", "3", "3.0", "v3.0.0", "3.0.0;x", null, undefined]) expect(newer(x, "2.6.0")).toBe(false) });
 test("the update runs the installer of the mod's own page and nothing else", async () => { const s = await Bun.file(import.meta.dir + "/../mod/update.cjs").text(); expect(s.match(/https?:\/\/[^\s'`]+/g)).toEqual(["https://raw.githubusercontent.com/Johotherealsudo/better-nachtbahn/main"]) });
 test("the mod says which game version it needs", async () => { const p = await Bun.file(import.meta.dir + "/../mod/package.json").json(); expect(p.nachtbahn).toMatch(/^\d+\.\d+\.\d+$/) });
+test("hidden speed: one choice, older settings carried over, the bend is the picture's", () => {
+  const rd = NB.rd, from = (g: any) => { NB.G = g; return rd.veil() };
+  expect([from({ veil: "off", nbVeil: "" }), from({ veil: "off", nbRdDash: false }), from({ veil: "blur", nbRdDash: false }), from({ veil: "pixel" }), from({ veil: "blur", nbVeil: "off" })]).toEqual(["cam", "off", "blur", "pixel", "off"]);
+  NB.G = { nbRide: false, nbVeil: "blur" }; rd.tick(1); expect(rd.veiled()).toBe(true); expect(rd.bend(.7, 16 / 9)).toBeCloseTo(1); NB.G.nbVeil = "cam"; expect(rd.veiled()).toBe(false); expect(rd.veilRow().o().map((x: any) => x[0])).toEqual(["cam", "off", "blur", "pixel"]);
+  NB.G = { nbRide: true, nbRdLens: 2 }; rd.tick(1); expect(rd.bend(1.31640625, 16 / 9)).toBeCloseTo(1, 2); expect(rd.bend(0, 16 / 9)).toBeLessThan(.8); NB.G = { nbRide: false }; rd.tick(1); NB.G = {};
+});

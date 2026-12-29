@@ -10,12 +10,17 @@
     up: () => .13 * s(), back: () => .24 * s(), look: () => .03 * s(), // metres and radians
     lean: () => .24 * s() * val('nbRdLean'), deep: () => .34 * s() * val('nbRdDeep'),
     blur: v => 1.5 * s() * val('nbRdBlur') * clamp(v / 40, 0, 1),
-    dash: () => k > .5 && G().nbRdDash !== false, maxV: { value: .13 }, lens: { value: 0 },
+    // one choice for hiding the speed, in place of the game's own row: with the ride cam, off, blurred, squares. The game's own value stays as it is, for the day the mod is removed
+    veil: () => { const g = G(); return g.nbVeil ||= g.veil && g.veil != 'off' ? g.veil : g.nbRdDash === false ? 'off' : 'cam' },
+    veiled: () => { const v = rd.veil(); return v == 'cam' ? k > .5 : v != 'off' },
+    // the same bend as in the picture, so the game finds the dash and the phone where they are seen. r2: distance from the middle squared, a: width by height
+    bend: (r2, a) => { const o = rd.lens.value, c = 1 + 1 / (a * a), m = 1.05922; return (1 + o * .13 * r2 * 1.316 / c) / (1 + o * .13 * 1.316) / (1 + (Math.max(1, (1 + .045 * c) / m) - 1) * Math.min(o, 1)) },
+    maxV: { value: .13 }, lens: { value: 0 },
     // the engine: quick and small, stronger with speed; faster than the pictures follow, so every picture sits a little differently
     shake: (t, v, axis) => [.0021, .0013, .0026][axis] * s() * val('nbRdShake') * (.35 + .65 * clamp(v / 70, 0, 1)) * (Math.sin(t * [131, 97, 113][axis] + axis) * .55 + Math.sin(t * [211, 167, 187][axis]) * .3 + Math.sin(t * [23, 17, 29][axis] + 2 * axis) * .5),
     rows: () => [{ t: 'head', n: 'Ride cam' }, { k: 'nbRide', t: 'flag', n: 'Ride cam', d: () => 'A small wide camera on the tank, as in the videos: the bike leans in the picture and everything beside you smears. F7 switches it while riding. The bike rides as before.' },
-      ...[['nbRdLean', 'Camera leans along', 'How far the horizon tilts when you lean.'], ['nbRdDeep', 'Deeper lean', 'How much deeper the bike leans in the picture than on the road.'], ['nbRdBlur', 'Long exposure', 'How far cars, trees and road smear. Motion blur in Graphics counts for it too.'], ['nbRdLens', 'Camera lens', 'Wide and bent, with coloured rims and darker corners.'], ['nbRdShake', 'Engine shake', 'How much the engine shakes the camera. Camera shake at 0% turns it off too.']].map(([k, n, t]) => ({ k, t: 'range', lo: 0, hi: 2, st: .05, n, if: () => rd.on(), d: () => t })),
-      { k: 'nbRdDash', t: 'flag', n: 'Speedometer blur', if: () => rd.on(), d: () => 'The speed on dash and phone is a blur while the ride cam is on.' }],
+      ...[['nbRdLean', 'Camera leans along', 'How far the horizon tilts when you lean.'], ['nbRdDeep', 'Deeper lean', 'How much deeper the bike leans in the picture than on the road.'], ['nbRdBlur', 'Long exposure', 'How far cars, trees and road smear. Motion blur in Graphics counts for it too.'], ['nbRdLens', 'Camera lens', 'Wide and bent, with coloured rims and darker corners.'], ['nbRdShake', 'Engine shake', 'How much the engine shakes the camera. Camera shake at 0% turns it off too.']].map(([k, n, t]) => ({ k, t: 'range', lo: 0, hi: 2, st: .05, n, if: () => rd.on(), d: () => t })),],
+    veilRow: () => ({ k: 'nbVeil', t: 'pick', n: 'Hide the speed', o: () => (rd.veil(), [['cam', 'With ride cam'], ['off', 'Off'], ['blur', 'Blurred'], ['pixel', 'Pixelated']]), d: v => ({ cam: 'The speed on dash and phone is blurred while the ride cam is on.', off: 'The speed on dash and phone can always be read.', blur: 'The speed on dash and phone is always blurred.', pixel: 'The speed on dash and phone is always covered with squares.' })[v] }),
   };
   // more colour looks, for dusk and night. e light, g contrast, sat colour in shadow, middle and light, lo, mid, hi: tint as green-red and blue-yellow
   const base = { p: .16, toe: .004, w: 7, hue: .45, vib: .1, sep: .1, mv: [], ck: [.92, .93, .95], far: [1, 1, 1] }, LOOKS = {
