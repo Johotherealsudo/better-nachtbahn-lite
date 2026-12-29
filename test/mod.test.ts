@@ -86,3 +86,4 @@ test("Spotify: the helper's lines become news, anything else is dropped", () => 
   expect(news('{"title":"A","artist":"B","paused":false,"pos":3,"dur":9,"shuffle":true,"repeat":"one","canShuffle":true}', s)).toEqual({ title: "A", artist: "B", paused: false, pos: 3, dur: 9, shuffle: true, repeat: "one", off: ["repeat"], cover: "data:image/jpeg;base64,/9j/AAAA" });
   expect(news('{"art":"<script>"}', s).cover).toBe(""); expect(news('{"none":true}', s)).toEqual({ none: true, title: "" });
 });
+test("Look for updates and Camera look are two switches", () => { const l = PATCHES.filter((p: any) => /Look for updates gets/.test(p.why)); expect(l.length).toBe(3); for (const p of l) { expect(p.find).toContain("`look`"); expect(p.put).toContain("`nbUpd`"); expect(p.put).not.toContain("`look`") } });

@@ -29,6 +29,10 @@ const PATCHES = [
   { area: "menu", why: "Speed feel does not rebuild the picture", find: "[`move`,`shake`,`calmCrash`,", put: "[`nbVol`,`nbSrc`,`nbPhLay`,`nbPhCol`,`nbPhBack`,`nbPhTime`,`nbSky`,`nbSkyN`,`nbSkyTurn`,`nbSkyGain`,`speedFeel`,`sfAdv`,`sfView`,`sfBlur`,`sfEdge`,`sfWind`,`sfShake`,`sfFrom`,`sfFull`,`move`,`shake`,`calmCrash`," },
   { area: "menu", why: "Multiplayer and Music in the pause menu", find: "E=t.ok?`<button data-a=\"music\">Music</button>`:``", put: "E=`<button data-a=\"nbmp\">Multiplayer</button><button data-a=\"nbmusic\">Music</button>`+(t.ok?`<button data-a=\"music\">Music files</button>`:``)" },
   { area: "menu", why: "both buttons on the first page too", find: "<button data-a=\"scores\">Scores</button><button data-a=\"settings\">", put: "<button data-a=\"nbmp\">Multiplayer</button><button data-a=\"nbmusic\">Music</button><button data-a=\"scores\">Scores</button><button data-a=\"settings\">" },
+  // game 1.6.0 calls two switches "look": Look for updates and Camera look. Each changed and showed the other
+  { area: "menu", why: "Look for updates gets a name of its own, the row", find: "{k:`look`,t:`flag`,n:`Look for updates`,", put: "{k:`nbUpd`,t:`flag`,n:`Look for updates`," },
+  { area: "menu", why: "Look for updates gets a name of its own, showing it", find: "get(e){return e==`look`?this.asksUp!==!1:", put: "get(e){return e==`nbUpd`?this.asksUp!==!1:" },
+  { area: "menu", why: "Look for updates gets a name of its own, changing it", find: "else if(e==`look`)this.asksUp=t,", put: "else if(e==`nbUpd`)this.asksUp=t," },
   { area: "menu", why: "the chosen buttons skip and pause songs while riding", find: "n==5?hX(1):n==4?hX(-1):n==15?wq.next():n==14?wq.prev():n==3?wq.toggle():", put: "X.box==`manual`&&(n==5||n==4)?hX(n==5?1:-1):NB.pad(n)?0:" },
   { area: "menu", why: "a button being chosen, or SoundCloud open, keeps the controller off the menu", find: "i&&(cX()||", put: "i&&(NB.padIn(n)||cX()||" },
   { area: "menu", why: "the same for the stick", find: "cX=()=>Z.busy&&!Z.opening", put: "cX=()=>NB.busy()||Z.busy&&!Z.opening" },
