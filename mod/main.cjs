@@ -1,17 +1,15 @@
-// Better Nachtbahn, desktop side: the real SoundCloud site inside the game window, then the game's own main file.
+// Better Nachtbahn, desktop side: SoundCloud's website behind the mod's own music page, then the game's own main file.
 // Runs from resources/app, next to the game's own package, which the installer renamed to game.asar. The game's files are changed only in memory, while they are served.
-// The site gets no preload and no bridge. The mod only reads what is playing.
-const { app, BrowserWindow, clipboard, WebContentsView, dialog, ipcMain, net, protocol, session } = require('electron'), hosts = require('./hosts.cjs'), fs = require('fs'), path = require('path');
+// The site gets no preload and no bridge. The mod reads its lists and presses its buttons, see site.cjs. It is seen only for signing in or when the player asks for it.
+const { app, BrowserWindow, clipboard, WebContentsView, dialog, ipcMain, net, protocol, session } = require('electron'), hosts = require('./hosts.cjs'), site = require('./site.cjs'), { createHash } = require('crypto'), fs = require('fs'), path = require('path');
 let isAd = null; // the ad blocker, loaded with the first opening of the menu
-const HOME = 'https://soundcloud.com/discover';
+const BASE = 'https://soundcloud.com', HOME = BASE + '/discover', SIZE = { width: 1280, height: 1500 }; // unseen it is tall, so it loads long lists
 let view = null, win = null, sent = '', cover = { from: '', data: '' }, timer = null;
 const isGame = e => e.senderFrame && e.senderFrame === e.sender.mainFrame && e.senderFrame.url.startsWith('app://game/index.html');
 const send = (ch, x) => { if (win && !win.isDestroyed()) win.webContents.send(ch, x) };
-const READ = `(()=>{const s=navigator.mediaSession,m=s&&s.metadata,q=x=>document.querySelector(x),b=q('.playControls__play');
- const img=q('.playbackSoundBadge .image span,.playbackSoundBadge [style*="background-image"]'),bg=img&&/url\\("?([^")]+)/.exec(img.style.backgroundImage);
- const title=m&&m.title||q('.playbackSoundBadge__titleLink')?.getAttribute('title')||'';
- return{title,artist:m&&m.artist||q('.playbackSoundBadge__lightLink')?.getAttribute('title')||'',cover:m&&m.artwork&&m.artwork.length?m.artwork[m.artwork.length-1].src:bg?bg[1]:'',paused:b?!b.classList.contains('playing'):s?.playbackState!='playing'}})()`;
 // The site sets the volume of its player itself. Between the two sits a factor the game chooses; the site goes on seeing its own value.
+// Unseen and awake it lies beside the window, but for one dark pixel in the corner: a hidden page would neither load pictures nor longer lists. While riding it rests, only the music goes on.
+let seen = false, who = null; const unseen = awake => { if (!view) return; seen = false; const w = win.getContentBounds(); view.setBounds({ x: w.width - 1, y: w.height - 1, ...SIZE }); view.setVisible(awake) };
 let vol = 1;
 const LOUD = k => `(()=>{const P=HTMLMediaElement.prototype;if(!window.__nbv){const d=Object.getOwnPropertyDescriptor(P,'volume'),own=new WeakMap,all=new Set,play=P.play,
  n=window.__nbv={k:1,all,put(e){if(!own.has(e))own.set(e,d.get.call(e));all.add(e);d.set.call(e,own.get(e)*n.k)}};
@@ -30,7 +28,7 @@ function open() {
   ses.setPermissionRequestHandler((_, __, cb) => cb(false)); ses.setPermissionCheckHandler(() => false); if (!ses.listenerCount('will-download')) ses.on('will-download', e => e.preventDefault());
   if (!isAd) { isAd = require('./engine.cjs').load(fs.readFileSync(path.join(__dirname, 'rules.bin'))); ses.webRequest.onBeforeRequest((d, cb) => cb({ cancel: isAd(d) })) }
   const v = view = new WebContentsView({ webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } }), c = v.webContents;
-  guard(c); win.contentView.addChildView(v);
+  guard(c); win.contentView.addChildView(v); unseen(true);
   c.on('before-input-event', (e, i) => { if (i.type == 'keyDown' && i.key == 'F8') { e.preventDefault(); send('nb:close') } });
   c.on('did-fail-load', (_, code, __, ___, main) => { if (main && code != -3) send('nb:state', { error: 'SoundCloud cannot be reached. Are you online?' }) });
   c.on('did-navigate', loud); c.on('dom-ready', loud);
@@ -40,25 +38,44 @@ function open() {
 }
 function drop() { clearInterval(timer); const v = view; view = null; sent = ''; if (!v) return; if (win && !win.isDestroyed()) win.contentView.removeChildView(v); if (!v.webContents.isDestroyed()) v.webContents.close() }
 async function read() {
-  if (!view || view.webContents.isDestroyed()) return; let x; try { x = await view.webContents.executeJavaScript(READ) } catch { return } if (!view || !x) return;
+  if (!view || view.webContents.isDestroyed()) return; let x; try { x = await view.webContents.executeJavaScript(site.PLAYER) } catch { return } if (!view || !x) return;
+  const was = who; who = x.user; if (was !== who) x.user = null; // believed when two looks in a row say the same
   const from = hosts.cover(String(x.cover || '').replace(/-(?:t\d+x\d+|large|crop|small|badge)(\.\w+)$/, '-t500x500$1')) || '';
   if (from != cover.from) { cover = { from, data: '' }; if (from) fetchCover(from) }
-  const out = { title: String(x.title || '').slice(0, 200), artist: String(x.artist || '').slice(0, 200), paused: !!x.paused, cover: cover.data }, key = JSON.stringify([out.title, out.artist, out.paused, from, !!cover.data]);
+  const out = { title: String(x.title || '').slice(0, 200), artist: String(x.artist || '').slice(0, 200), paused: !!x.paused, cover: cover.data, href: site.path(x.href) || '', pos: +x.pos || 0, dur: +x.dur || 0, liked: !!x.liked, shuffle: !!x.shuffle, repeat: String(x.repeat || ''), user: typeof x.user == 'boolean' && x.user === who ? who : null }, key = JSON.stringify({ ...out, cover: [from, !!cover.data] });
   if (key != sent) { sent = key; send('nb:state', out) }
 }
-async function fetchCover(from) {
-  try { const r = await net.fetch(from, { credentials: 'omit', signal: AbortSignal.timeout(10000) }), type = (r.headers.get('content-type') || '').split(';')[0]; if (!r.ok || !/^image\/(jpeg|png|webp)$/.test(type)) return;
-    const b = Buffer.from(await r.arrayBuffer()); if (b.length < 3e6 && cover.from == from) cover.data = `data:${type};base64,${b.toString('base64')}` } catch {}
+// one picture from SoundCloud's picture servers, asked without any login
+async function picture(from) {
+  const r = await net.fetch(from, { credentials: 'omit', signal: AbortSignal.timeout(10000) }), type = (r.headers.get('content-type') || '').split(';')[0]; if (!r.ok || !/^image\/(jpeg|png|webp)$/.test(type)) return null;
+  const b = Buffer.from(await r.arrayBuffer()); return b.length < 3e6 ? { b, type } : null;
 }
+async function fetchCover(from) {
+  try { const r = await picture(from); if (!r) return; const { b, type } = r; if (cover.from == from) cover.data = `data:${type};base64,${b.toString('base64')}` } catch {}
+}
+const mine = e => { const w = BrowserWindow.fromWebContents(e.sender); if (w !== win) { drop(); win = w; w.on('resize', () => { if (view && !seen) unseen(view.getVisible()) }); w.on('closed', () => { clearInterval(timer); view = win = null }) } };
 // a rectangle shows the site there, null hides it; the music plays on
 ipcMain.on('nb:place', (e, r) => {
-  if (!isGame(e)) return; const w = BrowserWindow.fromWebContents(e.sender); if (w !== win) { drop(); win = w; w.on('closed', () => { clearInterval(timer); view = win = null }) }
-  if (!r) { view?.setVisible(false); win.webContents.focus(); return }
-  if (![r.x, r.y, r.width, r.height].every(isFinite)) return; const shown = view?.getVisible(); if (!view) open(); else if (!shown) view.setVisible(true); if (!shown) view.webContents.focus();
+  if (!isGame(e)) return; mine(e);
+  if (!r) { if (seen) { unseen(true); win.webContents.focus() } return }
+  if (![r.x, r.y, r.width, r.height].every(isFinite)) return; if (!view) open(); if (!seen) { seen = true; view.setVisible(true); view.webContents.focus() }
   view.setBounds({ x: Math.round(r.x), y: Math.round(r.y), width: Math.max(1, Math.round(r.width)), height: Math.max(1, Math.round(r.height)) });
 });
-ipcMain.on('nb:nav', (e, n) => { if (!isGame(e) || !view) return; const c = view.webContents, h = c.navigationHistory; if (n == 'back' && h.canGoBack()) h.goBack(); else if (n == 'home') c.loadURL(HOME).catch(() => {});
-  else if (n == 'next' || n == 'prev' || n == 'play') { c.executeJavaScript(`document.querySelector('.playControls__${n}')?.click()`, true).catch(() => {}); setTimeout(read, 400) } });
+const run = async code => { if (!code || !view || view.webContents.isDestroyed()) return null; try { return await view.webContents.executeJavaScript(code, true) } catch { return null } };
+const press = n => { run(site.press(n)); setTimeout(read, 250); setTimeout(read, 900) };
+ipcMain.on('nb:nav', (e, n) => { if (isGame(e)) press(n) }); // the song buttons while riding
+// what the music page asks for; addresses are checked, everything else is a number or a word from a fixed list
+ipcMain.handle('nb:sc', async (e, m) => {
+  if (!isGame(e) || !m) return null; mine(e);
+  if (m.do == 'start') { if (!view) open(); else { if (!seen) unseen(true); sent = ''; read() } return true }
+  if (m.do == 'rest') { if (!seen) unseen(false); return true }
+  if (m.do == 'again') { if (!view) open(); else view.webContents.loadURL(HOME).catch(() => {}); return true }
+  if (!view) return null;
+  if (m.do == 'list') { const list = await run(site.LIST); if (!list || !Array.isArray(list.items)) return null; const s = JSON.stringify(list), key = createHash('sha1').update(s).digest('hex'); return s.length > 2e6 ? null : key === m.have ? { key } : { key, list } }
+  if (m.do == 'go') { const p = site.path(m.path); if (!p) return false; const now = view.webContents.getURL(); if (now == BASE + p) return true; if (!now.startsWith(BASE + '/') || !await run(site.go(p))) view?.webContents.loadURL(BASE + p).catch(() => {}); return true }
+  if (m.do == 'press') return press(String(m.n)); if (m.do == 'seek') { const r = await run(site.seek(m.k)); setTimeout(read, 250); return r }
+  const code = { more: site.more, play: site.play(m.id), playTop: site.playTop, login: site.login }; return Object.hasOwn(code, m.do) ? run(code[m.do]) : null;
+});
 
 require('./signal.cjs').install(ipcMain, isGame, (ch, x) => { for (const w of BrowserWindow.getAllWindows()) if (w.webContents.getURL().startsWith('app://game/index.html')) w.webContents.send(ch, x) }, t => clipboard.writeText(t));
 
@@ -68,13 +85,14 @@ function change() {
   const { PATCHES, BOOT, INDEX, patch } = require('./patches.cjs'), dist = path.join(GAME, 'dist'), names = fs.readdirSync(path.join(dist, 'assets'));
   const one = re => { const f = names.filter(n => re.test(n)); if (f.length != 1) throw new Error('unknown game files'); return 'assets/' + f[0] };
   const out = [[one(/^main-.*\.js$/), PATCHES], [one(/^boot-.*\.js$/), BOOT], ['index.html', INDEX]].map(([f, list]) => ['/' + f, patch(fs.readFileSync(path.join(dist, f), 'utf8'), list)]);
-  for (const [f, text] of out) served.set(f, text); served.set('/', served.get('/index.html')); for (const f of ['nb.js', 'sky.js', 'mp.js']) served.set('/' + f, fs.readFileSync(path.join(__dirname, f), 'utf8')); served.set('/nb.js', served.get('/nb.js') + `;NB.version=${JSON.stringify(require('./package.json').version)};`);
+  for (const [f, text] of out) served.set(f, text); served.set('/', served.get('/index.html')); for (const f of ['nb.js', 'phone.js', 'music.js', 'sky.js', 'mp.js']) served.set('/' + f, fs.readFileSync(path.join(__dirname, f), 'utf8')); served.set('/nb.js', served.get('/nb.js') + `;NB.version=${JSON.stringify(require('./package.json').version)};`);
 }
 const info = JSON.parse(fs.readFileSync(path.join(GAME, 'package.json'), 'utf8')); app.setVersion(info.version); app.setAppPath(GAME);
 try {
   change(); const handle = protocol.handle.bind(protocol);
   protocol.handle = (scheme, answer) => handle(scheme, scheme != 'app' ? answer : async q => {
-    const u = new URL(q.url), text = u.host == 'game' && served.get(u.pathname); if (!text) return answer(q);
+    const u = new URL(q.url); if (u.host == 'game' && u.pathname == '/nbcover') { const from = hosts.cover(u.searchParams.get('u') || ''), p = from && await picture(from).catch(() => null); return p ? new Response(p.b, { headers: { 'content-type': p.type, 'cache-control': 'private, max-age=86400' } }) : new Response(null, { status: 404 }) }
+    const text = u.host == 'game' && served.get(u.pathname); if (!text) return answer(q);
     const base = await answer(new Request('app://game/index.html')), headers = new Headers(base.headers); headers.set('content-type', /\.js$/.test(u.pathname) ? 'text/javascript' : 'text/html'); return new Response(text, { headers });
   });
   app.whenReady().then(() => session.defaultSession.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'bridge.cjs') }));

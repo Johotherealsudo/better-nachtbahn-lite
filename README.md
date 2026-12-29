@@ -25,8 +25,8 @@ One click: Start menu, **Uninstall Better Nachtbahn**. It is also in the Windows
 - **Speed feel** (Settings, Game, Riding): wider view, more blur, louder wind and trembling at high speed, from 0 to 150 %. The bike itself is no faster.
 - **Speed feel, advanced**: one slider for every effect, and the speeds where they start and are full.
 - **Dusk sky and Night sky** (Settings, Game, Colour): eight skies from Golden hour to Milky Way, or your own 360° panorama. Light, haze and reflections follow the sky. It can be turned and made brighter or darker. By night every sky is dimmed to the dark. A preview beside the settings shows every sky as you choose.
-- **Change music** in the main and pause menu opens the real SoundCloud inside the game. F8 does the same while riding. Songs play only when you are signed in.
-- **The phone** shows cover, title and artist of the song in Free Ride. Without a song it shows the map.
+- **Music** in the main and pause menu, or F8 while riding, opens the mod's own SoundCloud page: search, Discover, your feed, likes, playlists and history, with mouse, keyboard or controller. Songs play only when you are signed in; you sign in on SoundCloud's own page.
+- **The phone** shows the song while you ride, in the look you choose under Music, Phone display: cover, full cover, a turning record, big text, map and song, or only the map. Nine colours, one of them taken from the cover, and four backgrounds. Without a song it shows the map.
 - **Song buttons**: next, previous and pause on the controller (RB, LB and Y at first) and on the keyboard (N, B and V). Change them in Settings, Controls. With the manual gearbox RB and LB change gear and the cross skips songs.
 - **Volume**: SoundCloud follows Master volume and Mute, and has its own slider in Settings, Audio.
 - **Ad blocker** for the SoundCloud page.
@@ -59,6 +59,8 @@ There is no game server. The host's PC runs the ride and the others connect stra
 
 ![Milky Way by night](docs/night.jpg)
 
+![Phone display](docs/phone.jpg)
+
 ![Speed feel settings](docs/settings.jpg)
 
 ## Good to know
@@ -71,7 +73,7 @@ There is no game server. The host's PC runs the ride and the others connect stra
 
 The installer puts the folder `mod` into the game as `resources\app`, renames the game's `app.asar` to `game.asar` and flips three of [Electron's switches](https://www.electronjs.org/docs/latest/tutorial/fuses) in `NACHTBAHN.exe`: load that folder, allow it, and encrypt cookies. The content of the game's package is never changed. The mod changes the code in memory while the game starts, see [patches.cjs](mod/patches.cjs). The skies are painted by a shader, see [sky.js](mod/sky.js). Multiplayer is WebRTC, see [mp.js](mod/mp.js) and [signal.cjs](mod/signal.cjs). This repository holds no game files.
 
-The SoundCloud page runs in its own sandbox. The mod reads the title, artist, cover and play state from it, presses next, previous and pause, and scales its volume. It never sees your password.
+SoundCloud's website runs in its own sandbox, unseen behind the music page. The mod reads its lists and what is playing, presses its buttons and scales its volume, see [site.cjs](mod/site.cjs). It uses no key and no login of its own and never sees your password. When SoundCloud changes its website a list may stay empty until the mod is updated; **SoundCloud website** on the page always opens the original.
 
 Work on it: `bun install`, `bun test`. `bun adblock.ts --fetch` renews the ad lists. To try it, run `install.ps1` from your copy.
 

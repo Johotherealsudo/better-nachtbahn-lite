@@ -33,8 +33,18 @@ test("ads: ads and trackers are blocked, music and login are not", () => {
   expect(r("https://www.google-analytics.com/analytics.js", "script", "https://accounts.google.com/")).toBe(false);
 });
 test("name: Better Nachtbahn wherever a player reads it", () => { const at = import.meta.dir + "/../", old = /NACHTBAHN Mod|nachtbahn-mod/; for (const f of ["README.md", "install.ps1", "uninstall.ps1", "mod/main.cjs", "mod/nb.js", "mod/mp.js", "mod/sky.js", "mod/package.json"]) for (const l of readFileSync(at + f, "utf8").split("\n")) if (old.test(l)) expect(l).toContain("$was = "); expect(readFileSync(at + "README.md", "utf8")).toContain("Johotherealsudo/better-nachtbahn/main/install.ps1"); NB.version = "1"; for (const x of ["Better Nachtbahn", "MotatoDev", "ghostery", "EasyList"]) expect(NB.credits()).toContain(x) });
-test("English only", () => { for (const f of ["nb.js", "main.cjs", "hosts.cjs", "patches.cjs", "bridge.cjs", "sky.js", "mp.js", "signal.cjs"]) expect(require("fs").readFileSync(import.meta.dir + "/../mod/" + f, "utf8")).not.toMatch(/[äöüßÄÖÜ]|Zur|lädt| ist | nicht /) });
+test("English only", () => { for (const f of ["nb.js", "phone.js", "music.js", "site.cjs", "main.cjs", "hosts.cjs", "patches.cjs", "bridge.cjs", "sky.js", "mp.js", "signal.cjs"]) expect(require("fs").readFileSync(import.meta.dir + "/../mod/" + f, "utf8")).not.toMatch(/[äöüßÄÖÜ]|Zur|lädt| ist | nicht /) });
 test("physics and traffic stay untouched outside multiplayer", () => { for (const p of PATCHES) { if (p.area == "multiplayer") continue; expect(["view", "sound", "phone", "menu"]).toContain(p.area); expect(p.put).not.toMatch(/\bX\.\w+\s*[-+*\/]?=(?!=)/) } });
+
+await import("../mod/phone.js"); await import("../mod/music.js"); const site = require("../mod/site.cjs");
+test("the phone's looks: unknown values fall back, colours come from the cover", () => {
+  NB.G = { nbPhLay: "toString", nbPhCol: "x" }; expect(NB.look()).toEqual({ layout: "cover", colour: "auto", back: "blur", time: true }); NB.G = { nbPhLay: "map", nbPhCol: "pink", nbPhBack: "light", nbPhTime: false }; expect(NB.look()).toEqual({ layout: "map", colour: "pink", back: "light", time: false });
+  expect(NB.lively([60, 60, 60, 255, 200, 200, 200, 255])).toBe("#ffffff"); const c = NB.lively([10, 10, 60, 255, 20, 20, 20, 255]); expect(parseInt(c.slice(5), 16)).toBeGreaterThan(parseInt(c.slice(1, 3), 16)); expect(NB.time(83)).toBe("1:23"); expect(NB.time(3725)).toBe("1:02:05"); expect(NB.time(NaN)).toBe("0:00");
+});
+test("the website is only asked for its own addresses and known buttons", () => {
+  for (const p of ["/discover", "/you/likes", "/search/sounds?q=night%20drive", "/a-b/sets/c_d"]) expect(site.path(p)).toBe(p); for (const p of ["//evil.com", "https://evil.com", "/a b", "/x'+alert(1)", "/\\evil.com", "", null, 5, "/" + "a".repeat(500)]) expect(site.path(p)).toBeNull();
+  expect(site.press("next")).toContain("playControls__next"); for (const x of ["toString", "x", "constructor"]) expect(site.press(x)).toBeNull(); expect(site.play("1];alert(1)")).toContain('nbi="0"'); expect(site.seek("x)")).toContain("*0,"); for (const c of [site.PLAYER, site.LIST, site.go("/a"), site.more, site.play(3), site.playTop, site.press("like"), site.seek(.5), site.login]) new Function(c);
+});
 
 await import("../mod/mp.js"); const mp = NB.mp, S = require("../mod/signal.cjs");
 test("nothing changes while not connected", () => { const X = { s: 0, u: 0, v: 50, thr: 1, brk: 0 }, l = [X]; expect(mp.push(X, .1)).toBe(0); expect(mp.hold()).toBe(false); expect(mp.near(l)).toBe(l); expect(mp.anchor({}, X)).toBe(X); expect(mp.show(0)).toBeFalsy(); expect(mp.key("horn")).toBe(false); expect(NB.pad(12)).toBe(false) });
