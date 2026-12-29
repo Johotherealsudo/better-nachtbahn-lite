@@ -1,7 +1,7 @@
 // NACHTBAHN mod, desktop side: the real SoundCloud site inside the game window, then the game's own main file.
 // Runs from resources/app, next to the game's own package, which the installer renamed to game.asar. The game's files are changed only in memory, while they are served.
 // The site gets no preload and no bridge. The mod only reads what is playing.
-const { app, BrowserWindow, WebContentsView, dialog, ipcMain, net, protocol, session } = require('electron'), hosts = require('./hosts.cjs'), fs = require('fs'), path = require('path');
+const { app, BrowserWindow, clipboard, WebContentsView, dialog, ipcMain, net, protocol, session } = require('electron'), hosts = require('./hosts.cjs'), fs = require('fs'), path = require('path');
 let isAd = null; // the ad blocker, loaded with the first opening of the menu
 const HOME = 'https://soundcloud.com/discover';
 let view = null, win = null, sent = '', cover = { from: '', data: '' }, timer = null;
@@ -60,13 +60,15 @@ ipcMain.on('nb:place', (e, r) => {
 ipcMain.on('nb:nav', (e, n) => { if (!isGame(e) || !view) return; const c = view.webContents, h = c.navigationHistory; if (n == 'back' && h.canGoBack()) h.goBack(); else if (n == 'home') c.loadURL(HOME).catch(() => {});
   else if (n == 'next' || n == 'prev' || n == 'play') { c.executeJavaScript(`document.querySelector('.playControls__${n}')?.click()`, true).catch(() => {}); setTimeout(read, 400) } });
 
+require('./signal.cjs').install(ipcMain, isGame, (ch, x) => { for (const w of BrowserWindow.getAllWindows()) if (w.webContents.getURL().startsWith('app://game/index.html')) w.webContents.send(ch, x) }, t => clipboard.writeText(t));
+
 // ---- start the game with the mod's changes ----
 const GAME = path.join(process.resourcesPath, 'game.asar'), served = new Map();
 function change() {
   const { PATCHES, BOOT, INDEX, patch } = require('./patches.cjs'), dist = path.join(GAME, 'dist'), names = fs.readdirSync(path.join(dist, 'assets'));
   const one = re => { const f = names.filter(n => re.test(n)); if (f.length != 1) throw new Error('unknown game files'); return 'assets/' + f[0] };
   const out = [[one(/^main-.*\.js$/), PATCHES], [one(/^boot-.*\.js$/), BOOT], ['index.html', INDEX]].map(([f, list]) => ['/' + f, patch(fs.readFileSync(path.join(dist, f), 'utf8'), list)]);
-  for (const [f, text] of out) served.set(f, text); served.set('/', served.get('/index.html')); for (const f of ['nb.js', 'sky.js']) served.set('/' + f, fs.readFileSync(path.join(__dirname, f), 'utf8'));
+  for (const [f, text] of out) served.set(f, text); served.set('/', served.get('/index.html')); for (const f of ['nb.js', 'sky.js', 'mp.js']) served.set('/' + f, fs.readFileSync(path.join(__dirname, f), 'utf8'));
 }
 const info = JSON.parse(fs.readFileSync(path.join(GAME, 'package.json'), 'utf8')); app.setVersion(info.version); app.setAppPath(GAME);
 try {

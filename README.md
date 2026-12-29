@@ -1,6 +1,6 @@
 # NACHTBAHN Mod
 
-An unofficial mod for [NACHTBAHN](https://motatodev.itch.io/nachtbahn) by MotatoDev, made for version 1.5.0 on Windows. It makes speed feel fast and brings SoundCloud onto the phone on your handlebar.
+An unofficial mod for [NACHTBAHN](https://motatodev.itch.io/nachtbahn) by MotatoDev, made for version 1.5.0 on Windows. It makes speed feel fast, brings SoundCloud onto the phone on your handlebar and lets you ride online with up to 3 friends.
 
 ![Riding with a song on the phone](docs/ride.jpg)
 
@@ -20,6 +20,7 @@ One click: Start menu, **Uninstall NACHTBAHN Mod**. It is also in the Windows li
 
 ## What you get
 
+- **Multiplayer** (main and pause menu): up to 4 riders on one road, in the same traffic. See below.
 - **Speed feel** (Settings, Game, Riding): wider view, more blur, louder wind and trembling at high speed, from 0 to 150 %. The bike itself is no faster.
 - **Speed feel, advanced**: one slider for every effect, and the speeds where they start and are full.
 - **Dusk sky and Night sky** (Settings, Game, Colour): eight skies from Golden hour to Milky Way, or your own 360° panorama. Light, haze and reflections follow the sky. It can be turned and made brighter or darker. By night every sky is dimmed to the dark. A preview beside the settings shows every sky as you choose.
@@ -28,6 +29,22 @@ One click: Start menu, **Uninstall NACHTBAHN Mod**. It is also in the Windows li
 - **Song buttons**: next, previous and pause on the controller (RB, LB and Y at first) and on the keyboard (N, B and V). Change them in Settings, Controls. With the manual gearbox RB and LB change gear and the cross skips songs.
 - **Volume**: SoundCloud follows Master volume and Mute, and has its own slider in Settings, Audio.
 - **Ad blocker** for the SoundCloud page.
+
+## Multiplayer
+
+![At the start line](docs/race.jpg)
+
+One of you clicks **Multiplayer**, **Host a ride** and sends the invite code to the others. They enter it and click **Join**. Then everyone starts a Free Ride and lands next to the others. Everyone needs this mod in the same version.
+
+- The names float over the other bikes, and the phone shows how far away everyone is. **Ride to** brings you to a friend.
+- **Race**: the host picks 3, 5, 10 or 20 km. Everybody is put on one line, then comes the countdown.
+- **Slipstream**: close behind a friend you go faster.
+- **G** or cross up is the horn, **1** to **4** or cross down greets the others.
+- You ride through each other, there are no collisions between players. Everyone chooses dusk or night alone.
+
+There is no game server. The host's PC runs the ride and the others connect straight to it, in most home networks without any router settings. Some networks, such as mobile data or offices, do not allow that. When the host leaves, the ride ends.
+
+**Privacy:** play with people you trust, because players can find out each other's IP address. To meet, the PCs use two public WebTorrent trackers and the STUN servers of Cloudflare and Google. Those see your IP address. What the PCs tell each other there is encrypted with the invite code, which the servers never get. Nothing is sent while you do not host or join.
 
 ![Golden hour](docs/sky.jpg)
 
@@ -43,7 +60,7 @@ One click: Start menu, **Uninstall NACHTBAHN Mod**. It is also in the Windows li
 
 ## How it works
 
-The installer puts the folder `mod` into the game as `resources\app`, renames the game's `app.asar` to `game.asar` and flips three of [Electron's switches](https://www.electronjs.org/docs/latest/tutorial/fuses) in `NACHTBAHN.exe`: load that folder, allow it, and encrypt cookies. The content of the game's package is never changed. The mod changes the code in memory while the game starts, see [patches.cjs](mod/patches.cjs). The skies are painted by a shader, see [sky.js](mod/sky.js). This repository holds no game files.
+The installer puts the folder `mod` into the game as `resources\app`, renames the game's `app.asar` to `game.asar` and flips three of [Electron's switches](https://www.electronjs.org/docs/latest/tutorial/fuses) in `NACHTBAHN.exe`: load that folder, allow it, and encrypt cookies. The content of the game's package is never changed. The mod changes the code in memory while the game starts, see [patches.cjs](mod/patches.cjs). The skies are painted by a shader, see [sky.js](mod/sky.js). Multiplayer is WebRTC, see [mp.js](mod/mp.js) and [signal.cjs](mod/signal.cjs). This repository holds no game files.
 
 The SoundCloud page runs in its own sandbox. The mod reads the title, artist, cover and play state from it, presses next, previous and pause, and scales its volume. It never sees your password.
 

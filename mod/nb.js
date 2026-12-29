@@ -30,7 +30,7 @@
     shake: (t, v, axis) => [.0011, .0007, .0016][axis] * wave(t, [71, 53, 47][axis], axis * 2.3) * part(v, 'shake'),
     pause() {}, resume() {}, riding: () => false, open() {}, old: null, // these and the next line are set by the game bundle
     G: {}, save() {}, files: {}, hush() {}, title() {}, vol: () => 1, skyShow() {},
-    rev: 0, on: false, dirty: true, night: false,
+    rev: 0, on: false, shown: false, dirty: true, night: false,
   };
 
   // ---- songs on the controller: three buttons the player chooses in Settings, Controls ----
@@ -38,7 +38,7 @@
   const FREE = [3, 4, 5, 10, 11, 12, 13, 14, 15], SONG = { nbNext: ['Next song', 'next'], nbPrev: ['Previous song', 'prev'], nbPlay: ['Pause or play music', 'play'] };
   // what a button does for the music; the cross skips as well as long as it has no other song job
   NB.songOf = n => { const k = Object.keys(SONG).find(k => NB.G[k] === n); return k ? SONG[k][1] : n == 15 ? 'next' : n == 14 ? 'prev' : null };
-  NB.pad = n => { const s = NB.songOf(n); if (!s) return false; NB.song(s) || NB.files[s]?.(); return true };
+  NB.pad = n => { const s = NB.songOf(n); if (!s) return n == 12 || n == 13 ? !!NB.mp?.key(n == 12 ? 'horn' : 0) : false; NB.song(s) || NB.files[s]?.(); return true };
   // gives button n to job k; the job that had it gets the old one. Returns what to tell the player
   NB.setPad = (k, n) => {
     if (!FREE.includes(n)) return `${BUTTON[n] || 'This button'} has a fixed job and cannot be chosen.`;
@@ -54,9 +54,9 @@
     wait = { k, panel, el, t: setTimeout(done, 8000) }; panel.off = () => done(); // the game's own mark for a row that waits, so its help text stays away
   }
   function done(say) { if (!wait) return; const w = wait; wait = null; clearTimeout(w.t); w.el.classList.remove('wait'); w.panel.off = null; w.panel.sync(); if (say) w.panel.say(say) }
-  NB.busy = () => open || !!wait;
+  NB.busy = () => open || !!wait || !!NB.mp?.page;
   // sees every press on the controller before the game does; true when it was meant for the mod
-  NB.padIn = n => { if (wait) { done(NB.setPad(wait.k, n)); return true } if (open) { if (n == 1 || n == 9) show(false); return true } return false };
+  NB.padIn = n => { if (wait) { done(NB.setPad(wait.k, n)); return true } if (open) { if (n == 1 || n == 9) show(false); return true } if (NB.mp?.page) { NB.mp.pagePad(n); return true } return false };
   NB.song = () => false;
   let show = () => {};
   if (typeof document === 'undefined') return;
@@ -77,16 +77,26 @@
     return out;
   }
   function paint() {
-    NB.on = !!now; NB.rev++; NB.dirty = true; if (!now) return;
+    NB.on = !!now; const strip = NB.mp?.strip || []; NB.shown = NB.on || strip.length > 0; NB.rev++; NB.dirty = true; g.clearRect(0, 0, W, H); if (now) song(strip.length); if (strip.length) friends(strip);
+  }
+  // redraws only when the line of the other riders has changed
+  let last = '[]'; NB.repaint = () => { const k = JSON.stringify(NB.mp.strip); if (k != last) { last = k; paint() } };
+  // the other riders along the lower edge, over the map or the song
+  function friends(l) {
+    const w = W / l.length; g.fillStyle = '#0b0e12f2'; g.fillRect(0, H - 132, W, 132); g.textBaseline = 'alphabetic';
+    l.forEach((r, i) => { const x = i * w + 26; g.fillStyle = r.colour; g.fillRect(x, H - 114, 12, 96); g.font = `700 54px ${FONT}`; g.fillStyle = '#fff'; g.fillText(lines(r.name, w - 70, 1)[0] || '', x + 30, H - 76); g.font = `500 48px ${FONT}`; g.fillStyle = '#d5dde4'; g.fillText(r.gap, x + 30, H - 22) });
+  }
+  function song(small) {
     g.filter = 'none'; g.fillStyle = '#16181d'; g.fillRect(0, 0, W, H);
     if (cover) { g.filter = 'blur(40px) brightness(.42) saturate(1.3)'; g.drawImage(cover, -80, -361, W + 160, W + 160); g.filter = 'none' }
+    g.save(); if (small) { g.translate(W * .13, -24); g.scale(.74, .74) }
     const c = 366, cx = 62, cy = (H - c) / 2; g.save(); g.beginPath(); g.roundRect(cx, cy, c, c, 20); g.clip();
     if (cover) g.drawImage(cover, cx, cy, c, c); else { g.fillStyle = '#ff5500'; g.fillRect(cx, cy, c, c) } g.restore();
     const x = cx + c + 44, w = W - x - 40; g.textBaseline = 'alphabetic'; g.font = `700 76px ${FONT}`; const T = lines(now.title, w, 2); let y = T.length == 2 ? 142 : 184;
     g.fillStyle = '#fff'; for (const t of T) { g.fillText(t, x, y); y += 84 }
     g.font = `500 56px ${FONT}`; g.fillStyle = '#e2e6ea'; for (const t of lines(now.artist, w, 1)) g.fillText(t, x, y + 6);
     g.fillStyle = '#ff5500'; const py = 344; if (now.paused) { g.fillRect(x, py, 20, 66); g.fillRect(x + 34, py, 20, 66) } else { g.beginPath(); g.moveTo(x, py); g.lineTo(x + 58, py + 33); g.lineTo(x, py + 66); g.fill() }
-    g.font = `600 40px ${FONT}`; g.fillText('SoundCloud', x + 84, py + 47);
+    g.font = `600 40px ${FONT}`; g.fillText('SoundCloud', x + 84, py + 47); g.restore();
   }
 
   // the strength chosen in the first version's own menu moves into the game's settings once
@@ -113,7 +123,7 @@
     if (v == open || !el) return; open = v; el.classList.toggle('on', v);
     if (v) { rode = NB.riding(); if (rode) NB.pause(); place() } else { api?.place(null); if (rode) NB.resume(); rode = false }
   };
-  NB.open = () => show(true);
+  NB.open = () => show(true); NB.close = () => { rode = false; show(false) };
   // next, prev or play; true when SoundCloud has a song, otherwise the player's own files are meant
   NB.song = s => { if (!NB.on) return false; api?.nav(s); return true };
   // SoundCloud follows Master volume, Mute and its own slider
@@ -127,7 +137,7 @@
   }, true);
   let art = '';
   api?.onClose(() => show(false));
-  api?.onState(x => {
+  api?.onState(NB.heard = x => {
     if (x.error) { $('.site').textContent = x.error; if (x.title === undefined) return } else if (x.ready) { $('.site').textContent = ''; return }
     const was = now; now = x.title ? { title: String(x.title), artist: String(x.artist || ''), paused: !!x.paused } : null;
     const a = now && x.cover || ''; if (a != art) { art = a; cover = null; if (a) { const i = new Image(); i.onload = () => { if (art == a) { cover = i; paint() } }; i.src = a } }
