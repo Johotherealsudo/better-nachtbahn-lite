@@ -154,11 +154,12 @@
       const ok = raw.spawn.call(x, car, t, n); if (!ok || n != null || !hosting()) return ok;
       for (const r of [G().X, ...riders()]) { const d = car.s - r.s; if (r.s !== t.s && d > -150 && d < 560) { car.on = false; car.s = -1e4; car.cool = .5; return false } } return ok;
     };
-    x.reset = function (s) { if (hosting() && !x.fix) return fill(s, 90); if (!x.fix) x.list.length = Math.min(x.list.length, x.n0); return raw.reset.call(x, s) };
+    x.reset = function (s) { if (hosting() && !x.fix) return fill(s, 90); if (!x.fix) x.list.length = Math.min(x.list.length, base()); return raw.reset.call(x, s) };
   };
-  const slots = () => { while (h.list.length < h.n0 * MAX) h.list.push(h.blank(h.list.length)) };
+  // cars round one rider, as chosen under Traffic. A guest has room for whatever the host sends
+  const base = () => h.L ? h.L.n : h.n0, slots = () => { const n = net ? 40 * MAX : base() * MAX; while (h.list.length < n) h.list.push(h.blank(h.list.length)) };
   // new cars ahead of s, in free slots, as at the start of a ride
-  function fill(s, from, n = 18) { slots(); let k = 0; for (const c of h.list) if (!c.on && k < n) raw.spawn.call(h, c, { s, v: 22 }, s + from + 760 / n * k++ + Math.random() * 18) }
+  function fill(s, from, n = base()) { slots(); let k = 0; for (const c of h.list) if (!c.on && k < n) raw.spawn.call(h, c, { s, v: 22 }, s + from + 760 / n * k++ + Math.random() * 18) }
   mp.traffic = () => h?.list; // for tests
   // whom the cars have to look out for
   mp.near = list => hosting() && !h.fix ? (G().mode() == 'pause' || mp.watch ? [] : list).concat(riders()) : list;
@@ -167,7 +168,7 @@
     if (!hosting() || h.fix) return me; const all = [me, ...riders()];
     if (car.on) { let best = me, k = 1e9; for (const r of all) { const d = car.s - r.s, q = d < 0 ? -d * 3.4 : d; if (q < k) { k = q; best = r } } return best }
     const t = now(); if (t - count.t > 200) count = { t, n: all.map(r => h.list.reduce((n, c) => n + +(c.on && near(c.s - r.s)), 0)) };
-    let i = 0; count.n.forEach((n, j) => { if (n < count.n[i]) i = j }); const r = all[i] || me; return { s: r.s, u: r.u, v: r.v, down: r.down || count.n[i] >= h.n0 };
+    let i = 0; count.n.forEach((n, j) => { if (n < count.n[i]) i = j }); const r = all[i] || me; return { s: r.s, u: r.u, v: r.v, down: r.down || count.n[i] >= base() };
   };
   // the cars the game is to move itself: all, or none while the host's cars are shown
   mp.cars = (x, dt, me) => {
@@ -176,9 +177,9 @@
     const want = mp.on && !mp.host && riding() && !x.fix && now() - lastCars < 2000;
     if (want != net) {
       net = want; known.clear();
-      if (net) { slots(); for (const c of x.list) { c.on = false; c.s = -1e4 } tell({ t: 'sight' }) } else if (!x.fix) { x.list.length = x.n0; raw.reset.call(x, me.s) }
+      if (net) { slots(); for (const c of x.list) { c.on = false; c.s = -1e4 } tell({ t: 'sight' }) } else if (!x.fix) { x.list.length = base(); raw.reset.call(x, me.s) }
     }
-    if (!net) { if (!x.fix && x.list.length > x.n0) { x.list.sort((a, b) => Math.abs(a.s - me.s) - Math.abs(b.s - me.s)); x.list.length = x.n0; x.list.forEach((c, i) => c.id = i) } return x.list }
+    if (!net) { if (!x.fix && x.list.length > base()) { x.list.sort((a, b) => Math.abs(a.s - me.s) - Math.abs(b.s - me.s)); x.list.length = base(); x.list.forEach((c, i) => c.id = i) } return x.list }
     const t = now(), k = 1 - Math.exp(-dt * 5); for (const c of x.list) {
       if (!c.on) continue; if (t - c.heard > 900) { c.on = false; c.s = -1e4; continue }
       c.S += c.v * dt; c.U += c.vu * dt; c.s += c.v * dt; c.u += c.vu * dt; c.s += (c.S - c.s) * k; c.u += (c.U - c.u) * k; c.age += dt; c.brk = Math.max(0, c.brk - dt); x.sway(c, dt, false);
@@ -416,7 +417,7 @@
       } box.append(who); if (mp.watch) box.append(b('own', 'Ride yourself again', () => mp.spectate(0)));
       if (mp.host) { if (mp.riders.length < MAX - 1) box.append(b('bot', 'Add a computer rider', addBot)); if (bots().length || alone()) box.append(levels()) }
       if (mp.host) box.append(el('label', '', inRide() ? 'Race for everyone who is riding' : 'Race'), far(), b('race', mp.race && !mp.race.over ? 'Restart race' : 'Start race', () => mp.startRace(km))); else box.append(el('p', '', 'The host starts the races.'));
-      box.append(el('p', '', 'While riding: G or cross up is the horn, 1 to 4 or cross down greets the others. Stay close behind another rider for slipstream.'), b('leave', alone() ? 'Ride alone again' : mp.host ? 'End the ride for everyone' : 'Leave', leave));
+      box.append(el('p', '', 'While riding: G or a press on the left stick is the horn, 1 to 4 or cross down greets the others. Stay close behind another rider for slipstream.'), b('leave', alone() ? 'Ride alone again' : mp.host ? 'End the ride for everyone' : 'Leave', leave));
     }
     box.append(el('br'), b('back', 'Back', () => show(false))); pageE.replaceChildren(box); if (focus) pageE.querySelector(`[data-f="${focus}"]`)?.focus();
   }

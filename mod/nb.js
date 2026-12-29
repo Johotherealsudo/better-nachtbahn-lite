@@ -41,10 +41,10 @@
 
   // ---- songs on the controller: three buttons the player chooses in Settings, Controls ----
   const BUTTON = { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'Left trigger', 7: 'Right trigger', 8: 'View', 9: 'Menu', 10: 'Left stick press', 11: 'Right stick press', 12: 'Cross up', 13: 'Cross down', 14: 'Cross left', 15: 'Cross right' };
-  const FREE = [3, 4, 5, 10, 11, 12, 13, 14, 15], SONG = { nbNext: ['Next song', 'next'], nbPrev: ['Previous song', 'prev'], nbPlay: ['Pause or play music', 'play'] };
+  const FREE = [3, 4, 5, 10, 13, 14, 15], SONG = { nbNext: ['Next song', 'next'], nbPrev: ['Previous song', 'prev'], nbPlay: ['Pause or play music', 'play'] };
   // what a button does for the music; the cross skips as well as long as it has no other song job
   NB.songOf = n => { const k = Object.keys(SONG).find(k => NB.G[k] === n); return k ? SONG[k][1] : n == 15 ? 'next' : n == 14 ? 'prev' : null };
-  NB.pad = n => { const s = NB.songOf(n); if (!s) return n == 12 || n == 13 ? !!NB.mp?.key(n == 12 ? 'horn' : 0) : false; NB.song(s) || NB.files[s]?.(); return true };
+  NB.pad = n => { const s = NB.songOf(n); if (!s) return n == 10 || n == 13 ? !!NB.mp?.key(n == 10 ? 'horn' : 0) : false; NB.song(s) || NB.files[s]?.(); return true };
   // gives button n to job k; the job that had it gets the old one. Returns what to tell the player
   NB.setPad = (k, n) => {
     if (!FREE.includes(n)) return `${BUTTON[n] || 'This button'} has a fixed job and cannot be chosen.`;

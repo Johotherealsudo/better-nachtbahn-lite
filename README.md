@@ -1,6 +1,6 @@
 # Better Nachtbahn
 
-An unofficial mod for [NACHTBAHN](https://motatodev.itch.io/nachtbahn) by MotatoDev, made for version 1.5.0 on Windows. It makes speed feel fast, brings SoundCloud and Spotify onto the phone on your handlebar and lets you ride online with up to 3 friends.
+An unofficial mod for [NACHTBAHN](https://motatodev.itch.io/nachtbahn) by MotatoDev, made for version 1.6.0 on Windows. It makes speed feel fast, brings SoundCloud and Spotify onto the phone on your handlebar and lets you ride online with up to 3 friends.
 
 ![Riding with a song on the phone](docs/ride.jpg)
 
@@ -49,7 +49,7 @@ One of you clicks **Multiplayer**, **Host a ride** and sends the invite code to 
 - The names float over the other bikes, and the phone shows how far away everyone is. **Ride to** brings you to a friend.
 - **Race**: the host picks 3, 5, 10 or 20 km. Everybody is put on one line, then comes the countdown.
 - **Slipstream**: close behind a friend you go faster.
-- **G** or cross up is the horn, **1** to **4** or cross down greets the others.
+- **G** or a press on the left stick is the horn, **1** to **4** or cross down greets the others.
 - You ride through each other, there are no collisions between players. Everyone chooses dusk or night alone.
 
 There is no game server. The host's PC runs the ride and the others connect straight to it, in most home networks without any router settings. Some networks, such as mobile data or offices, do not allow that. When the host leaves, the ride ends.
