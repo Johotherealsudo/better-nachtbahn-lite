@@ -71,10 +71,12 @@ ipcMain.handle('nb:sc', async (e, m) => {
   if (m.do == 'rest') { if (!seen) unseen(false); return true }
   if (m.do == 'again') { if (!view) open(); else view.webContents.loadURL(HOME).catch(() => {}); return true }
   if (!view) return null;
-  if (m.do == 'list') { const list = await run(site.LIST); if (!list || !Array.isArray(list.items)) return null; const s = JSON.stringify(list), key = createHash('sha1').update(s).digest('hex'); return s.length > 2e6 ? null : key === m.have ? { key } : { key, list } }
+  if (m.do == 'list') { const list = await run(m.view == 'queue' ? site.QUEUE : site.LIST); if (!list || !Array.isArray(list.items)) return null; const s = JSON.stringify(list), key = createHash('sha1').update(s).digest('hex'); return s.length > 2e6 ? null : key === m.have ? { key } : { key, list } }
+  if (m.do == 'copy') { const p = site.path(m.path); if (p) clipboard.writeText(BASE + p); return !!p }
+  if (m.do == 'act') { const r = await run(site.act(m.id, String(m.what))); setTimeout(read, 400); return r }
   if (m.do == 'go') { const p = site.path(m.path); if (!p) return false; const now = view.webContents.getURL(); if (now == BASE + p) return true; if (!now.startsWith(BASE + '/') || !await run(site.go(p))) view?.webContents.loadURL(BASE + p).catch(() => {}); return true }
   if (m.do == 'press') return press(String(m.n)); if (m.do == 'seek') { const r = await run(site.seek(m.k)); setTimeout(read, 250); return r }
-  const code = { more: site.more, play: site.play(m.id), playTop: site.playTop, login: site.login }; return Object.hasOwn(code, m.do) ? run(code[m.do]) : null;
+  const code = { more: site.more, play: site.play(m.id), playTop: site.playTop, login: site.login, said: site.said(m.id), queue: site.queue(m.id, String(m.what)), queueOff: site.queueOff }; return Object.hasOwn(code, m.do) ? run(code[m.do]) : null;
 });
 
 require('./signal.cjs').install(ipcMain, isGame, (ch, x) => { for (const w of BrowserWindow.getAllWindows()) if (w.webContents.getURL().startsWith('app://game/index.html')) w.webContents.send(ch, x) }, t => clipboard.writeText(t));

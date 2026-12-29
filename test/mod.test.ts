@@ -42,8 +42,15 @@ test("the phone's looks: unknown values fall back, colours come from the cover",
   expect(NB.lively([60, 60, 60, 255, 200, 200, 200, 255])).toBe("#ffffff"); const c = NB.lively([10, 10, 60, 255, 20, 20, 20, 255]); expect(parseInt(c.slice(5), 16)).toBeGreaterThan(parseInt(c.slice(1, 3), 16)); expect(NB.time(83)).toBe("1:23"); expect(NB.time(3725)).toBe("1:02:05"); expect(NB.time(NaN)).toBe("0:00");
 });
 test("the website is only asked for its own addresses and known buttons", () => {
-  for (const p of ["/discover", "/you/likes", "/search/sounds?q=night%20drive", "/a-b/sets/c_d"]) expect(site.path(p)).toBe(p); for (const p of ["//evil.com", "https://evil.com", "/a b", "/x'+alert(1)", "/\\evil.com", "", null, 5, "/" + "a".repeat(500)]) expect(site.path(p)).toBeNull();
+  for (const p of ["/discover", "/you/likes", "/search/sounds?q=night%20drive", "/a-b/sets/c_d", "/discover/sets/track-stations:293", "/search/sounds?q=a&filter.created_at=last_week"]) expect(site.path(p)).toBe(p); for (const p of ["//evil.com", "https://evil.com", "/a b", "/x'+alert(1)", "/\\evil.com", "", null, 5, "/" + "a".repeat(500)]) expect(site.path(p)).toBeNull();
+  for (const x of ["like", "repost", "follow", "queue", "playlist", "station"]) new Function(site.act("1];alert(1)", x)); expect(site.act("1'];alert(1)", "like")).toContain("id=0,"); for (const x of ["toString", "x", "constructor"]) { expect(site.act(1, x)).toBeNull(); expect(site.queue(1, x)).toBeNull() } for (const c of [site.QUEUE, site.queueOff, site.said(2), site.queue(1, "remove"), site.queue(1, "play"), site.queue(0, "clear")]) new Function(c);
   expect(site.press("next")).toContain("playControls__next"); for (const x of ["toString", "x", "constructor"]) expect(site.press(x)).toBeNull(); expect(site.play("1];alert(1)")).toContain('nbi="0"'); expect(site.seek("x)")).toContain("*0,"); for (const c of [site.PLAYER, site.LIST, site.go("/a"), site.more, site.play(3), site.playTop, site.press("like"), site.seek(.5), site.login]) new Function(c);
+});
+
+test("artist and song pages are told apart from lists and SoundCloud's own pages", () => {
+  const A = [["", ""], ["", "/tracks"], ["", "/sets"]], S = [["", ""], ["", "/recommended"], ["", "/sets"]], n = (p: string) => NB.near(p, A, S)?.root;
+  expect(n("/forss")).toBe("/forss"); expect(n("/forss/tracks")).toBe("/forss"); expect(n("/forss/flickermood")).toBe("/forss/flickermood"); expect(n("/forss/flickermood/recommended")).toBe("/forss/flickermood"); expect(NB.near("/forss/sets", A, S).tabs).toBe(A); expect(NB.near("/forss/flickermood/sets", A, S).tabs).toBe(S);
+  for (const p of ["/forss/sets/soulhack", "/discover", "/discover/sets/x", "/you/likes", "/search?q=a", "/search/sounds?q=a", "/charts/top", "queue", "look"]) expect(n(p)).toBeUndefined();
 });
 
 await import("../mod/mp.js"); const mp = NB.mp, S = require("../mod/signal.cjs");
