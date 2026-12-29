@@ -45,3 +45,18 @@ test("slipstream only close behind", () => { const me = { s: 0, u: 5, v: 50 }, a
 test("names and numbers for people", () => { expect(mp.clean(" \u202eab\u0000c ".padEnd(60, "x")).length).toBeLessThanOrEqual(16); expect(mp.clean("\u202e")).toBe("Rider"); expect(mp.clock(59999)).toBe("1:00.00"); expect(mp.clock(83450)).toBe("1:23.45"); expect(mp.gap(3)).toBe("beside you"); expect(mp.gap(-1500)).toBe("−1.5 km"); expect(mp.gap(122)).toBe("+120 m") });
 test("the hello between two PCs is readable only with the code", () => { const c = S.newCode(), k = S.keyOf(c); expect(S.readCode(c.toLowerCase().slice(0, 4) + "-" + c.slice(4))).toBe(c); for (const x of ["", "ABC", "ABCDEFG0", "ABCDEFGHJ", null]) expect(S.readCode(x)).toBeNull(); const m = S.seal(k, { sdp: "secret" }); expect(S.unseal(k, m)).toEqual({ sdp: "secret" }); expect(S.unseal(S.keyOf("AAAABBBB"), m)).toBeNull(); expect(S.unseal(k, "zz")).toBeNull(); expect(S.topicOf(k).length).toBe(20); expect(S.topicOf(k)).not.toContain(c) });
 test("the sound comes back after the bike is moved", () => { const p = PATCHES.map((x: any) => JSON.stringify(x)).find(x => x.includes("warp:")) as string; const w = p.slice(p.indexOf("warp:")); expect(w.indexOf("nV()")).toBeGreaterThan(0); expect(w.indexOf("wB.do(`open`,1")).toBeGreaterThan(w.indexOf("nV()")) });
+test("a computer rider overtakes, never drives through a car and keeps to the bends", () => {
+  for (const lv of Object.values(mp.LEVEL) as any[]) for (let seed = 0; seed < 12; seed++) {
+    const cars = Array.from({ length: 40 }, (_, i) => ({ on: true, s: 150 + i * (45 + seed * 5), u: 1.875 + 3.75 * ((i * 7 + seed) % 2), v: 30 - (i % 2) * 5, vu: 0, hl: i % 5 ? 2.3 : 8, hw: i % 5 ? .92 : 1.25 })), b = new mp.Bot(2, "a", "harz"); b.put(0, 5.6, 0); let hits = 0, top = 0;
+    for (let i = 0; i < 120 * 40; i++) { b.step(1 / 120, lv.top, lv, cars, [], { lanes: () => 2, bend: () => 0 }); for (const c of cars) { c.s += c.v / 120; if (Math.abs(c.s - b.s) < c.hl + 1 && Math.abs(c.u - b.u) < c.hw + .3) hits++ } top = Math.max(top, b.v); expect(b.u).toBeGreaterThan(.5); expect(b.u).toBeLessThan(7) }
+    expect(hits).toBe(0); expect(b.s).toBeGreaterThan(40 * 29); expect(top).toBeGreaterThan(40);
+  }
+  const b = new mp.Bot(2, "a", "harz"); b.put(0, 1.9, 60); for (let i = 0; i < 600; i++) b.step(1 / 120, 70, mp.LEVEL.Normal, [], [], { lanes: () => 2, bend: () => .004 }); expect(b.v).toBeLessThan(48);
+});
+test("computer riders keep off each other and do not finish as one block", () => {
+  for (let run = 0; run < 12; run++) {
+    const cars = Array.from({ length: 50 }, (_, i) => ({ on: true, s: 200 + i * 60, u: 1.875 + 3.75 * ((i * 7 + run) % 2), v: 27, vu: 0, hl: 2.3, hw: .92 })), l = [2, 3, 4].map((id, i) => { const b = new mp.Bot(id, "a", "harz"); b.put(0, 3 + i * 1.6, 0); return b }), end: number[] = []; let hits = 0, touch = 0;
+    for (let i = 0; i < 120 * 90 && end.filter(x => x).length < 3; i++) { l.forEach((b, j) => { b.step(1 / 120, 63 * b.skill, mp.LEVEL.Normal, cars, l.filter(x => x !== b), { lanes: (s: number) => s < 900 ? 3 : 2, bend: () => 0 }); if (b.s > 3000) end[j] ||= i / 120; for (const c of cars) if (Math.abs(c.s - b.s) < c.hl + 1 && Math.abs(c.u - b.u) < c.hw + .3) hits++; for (const o of l) if (o !== b && Math.abs(o.s - b.s) < 1.9 && Math.abs(o.u - b.u) < .6) touch++ }); for (const c of cars) c.s += c.v / 120 }
+    if (process.env.SHOW) console.log(run, hits, touch, end.map(x => x.toFixed(2)).join(" ")); expect(hits).toBe(0); expect(touch).toBe(0); expect(Math.max(...end) - Math.min(...end)).toBeGreaterThan(.3);
+  }
+});
