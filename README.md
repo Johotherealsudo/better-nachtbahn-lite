@@ -22,7 +22,7 @@ One click: Start menu, **Uninstall NACHTBAHN Mod**. It is also in the Windows li
 
 - **Speed feel** (Settings, Game, Riding): wider view, more blur, louder wind and trembling at high speed, from 0 to 150 %. The bike itself is no faster.
 - **Speed feel, advanced**: one slider for every effect, and the speeds where they start and are full.
-- **Dusk sky** (Settings, Game, Colour): eight skies from Golden hour to Milky Way, or your own 360° panorama. Light, haze and reflections follow the sky. It can be turned and made brighter or darker. Night keeps its own sky. A preview beside the settings shows every sky as you choose.
+- **Dusk sky and Night sky** (Settings, Game, Colour): eight skies from Golden hour to Milky Way, or your own 360° panorama. Light, haze and reflections follow the sky. It can be turned and made brighter or darker. By night every sky is dimmed to the dark. A preview beside the settings shows every sky as you choose.
 - **Change music** in the main and pause menu opens the real SoundCloud inside the game. F8 does the same while riding. Songs play only when you are signed in.
 - **The phone** shows cover, title and artist of the song in Free Ride. Without a song it shows the map.
 - **Song buttons**: next, previous and pause on the controller (RB, LB and Y at first) and on the keyboard (N, B and V). Change them in Settings, Controls. With the manual gearbox RB and LB change gear and the cross skips songs.
@@ -30,6 +30,8 @@ One click: Start menu, **Uninstall NACHTBAHN Mod**. It is also in the Windows li
 - **Ad blocker** for the SoundCloud page.
 
 ![Golden hour](docs/sky.jpg)
+
+![Milky Way by night](docs/night.jpg)
 
 ![Speed feel settings](docs/settings.jpg)
 

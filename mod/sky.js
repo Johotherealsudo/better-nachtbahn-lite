@@ -1,4 +1,4 @@
-// NACHTBAHN mod, the sky at dusk. Every preset is painted by the shader below, no pictures are shipped. The game takes its
+// NACHTBAHN mod, the sky at dusk and by night. Every preset is painted by the shader below, no pictures are shipped. The game takes its
 // reflections and its light from the same picture; haze and scenery light are set from it here, so everything fits together.
 (() => {
   const NB = window.NB, W = 4096, H = 1024, U0 = .655, ROT = .605, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -78,20 +78,22 @@
   // ---- the chosen sky beside the settings, looking down the road; it shows the dusk sky after a night ride too ----
   let box = null; const RW = 960, RH = 480;
   NB.skyShow = (pg, k) => {
-    const on = !!tex && /^nbSky/.test(k); if (!on) { box?.classList.remove('on'); return }
+    const on = !!tex && /^nbSky/.test(k), dark = k == 'nbSkyN' || k != 'nbSky' && night; if (!on) { box?.classList.remove('on'); return }
     if (!box) { const st = document.createElement('style'); st.textContent = '#nbsky{position:absolute;top:14vh;left:calc(100% + 44px);width:min(860px,calc(90vw - 100% - 44px));display:none;margin:0;color:#dfe6ec;font-size:17px}#nbsky.on{display:block}#nbsky canvas{display:block;position:static;width:100%;height:auto;aspect-ratio:2/1;border-radius:4px;background:#0b0d10;box-shadow:0 8px 40px #000a}#nbsky figcaption{padding:10px 2px;text-shadow:0 1px 6px #000}@media (max-width:980px){#nbsky.on{display:none}}'; document.head.append(st);
       box = document.createElement('figure'); box.id = 'nbsky'; box.innerHTML = `<canvas width="${RW}" height="${RH}"></canvas><figcaption></figcaption>` }
     if (box.parentNode != pg) pg.append(box); box.classList.add('on');
-    const s = NB.sky(), id = P[s.id] || s.id == 'custom' ? s.id : 'original', g = box.firstChild.getContext('2d'), note = box.lastChild; let img = null; try { img = picture(id) } catch {}
+    const s = NB.sky(dark), id = P[s.id] || s.id == 'custom' ? s.id : 'original', g = box.firstChild.getContext('2d'), note = box.lastChild; let img = null; try { img = picture(id) } catch {}
     note.textContent = img ? `${NB.skies.find(x => x[0] == id)[1]}, looking down the road` : id == 'custom' ? 'No picture chosen yet. Use Choose sky picture.' : 'No preview on this computer.';
     g.filter = 'none'; g.fillStyle = '#0b0d10'; g.fillRect(0, 0, RW, RH); if (!img) return;
+    if (dark && id == 'original') { note.textContent = 'Original, the night sky of the game'; const i = NB.nightPic ||= Object.assign(new Image(), { src: '/ui/night.jpg' }), put = () => { const h = i.width * RH / RW; g.drawImage(i, 0, Math.max(0, (i.height - h) * .3), i.width, Math.min(h, i.height), 0, 0, RW, RH) }; i.complete && i.width ? put() : i.onload = () => NB.skyShow(pg, k); return }
+    const dim = dark ? clamp((.06 / Math.max(.001, read(img).lum(read(img).all))) ** .25, .5, 1) : 1;
     // 130 degrees wide, 58 high, the horizon near the bottom edge
     const iw = img.width, ih = img.height, w = iw * 130 / 360, h = ih * 58 / 90, up = RH * 58 / 65, x = (((ROT - s.turn) * iw - w / 2) % iw + iw) % iw, a = Math.min(w, iw - x), cut = a / w * RW;
-    g.filter = `brightness(${1.1 * s.gain}) contrast(1.15) saturate(1.35)`; g.drawImage(img, x, ih - h, a, h, 0, 0, cut, up); if (a < w) g.drawImage(img, 0, ih - h, w - a, h, cut, 0, RW - cut, up); g.filter = 'none';
+    g.filter = `brightness(${1.1 * s.gain * dim}) contrast(1.15) saturate(1.35)`; g.drawImage(img, x, ih - h, a, h, 0, 0, cut, up); if (a < w) g.drawImage(img, 0, ih - h, w - a, h, cut, 0, RW - cut, up); g.filter = 'none';
     const f = g.createLinearGradient(0, up - 14, 0, up + 6); f.addColorStop(0, '#0b0d1000'); f.addColorStop(1, '#0b0d10'); g.fillStyle = f; g.fillRect(0, up - 14, RW, 20); g.fillStyle = '#0b0d10'; g.fillRect(0, up + 5, RW, RH);
   };
   function apply() {
-    const s = NB.sky(), v = NB.v, id = night || s.id != 'custom' && !P[s.id] || s.id == 'custom' && !own ? 'original' : s.id, by = night ? 0 : s.turn, k = id + by; NB.skyErr = null;
+    const s = NB.sky(night), v = NB.v, id = s.id != 'custom' && !P[s.id] || s.id == 'custom' && !own ? 'original' : s.id, by = night && id == 'original' ? 0 : s.turn, k = id + by + night; NB.skyErr = null;
     if (k != key) {
       let img = first; try { img = picture(id) } catch (e) { NB.skyErr = e.message }
       ref ||= read(first); const r = img == first ? ref : read(img), L = ref.lum, C = (a, x, y) => a.map((q, i) => q * clamp(x[i] / Math.max(1e-4, y[i]), .02, 6)); NB.skyRead = r;
@@ -100,12 +102,15 @@
       const lum = L(r.all) * fit / L(ref.all), l = r.all.map((x, i) => { const q = x * fit / ref.all[i]; return clamp((q * .55 + lum * .45) ** .85, .06, 2.4) });
       v.nbA.value.set(...C([.104, .119, .152], r.far.map(x => x * fit), ref.far)); const A = v.nbA.value.toArray(), n = r.near.map(x => x / Math.max(1e-4, L(r.near))), b = Math.max(1.15 * L(A), .3145 * clamp(L(r.near) * fit / L(ref.near), .02, 2) ** .45);
       v.nbB.value.set(...(img == first ? [.40, .285, .235] : n.map((x, i) => b * (.75 * x + .25 * A[i] / L(A))))); v.nbL.value.set(...(img == first ? [1, 1, 1] : l));
-      const a = ((img == first ? U0 : r.sun) + by - ROT) * Math.PI * 2; v.nbD.value.set(Math.sin(a), -Math.cos(a)); tex.image = turn(img, by); tex.needsUpdate = true; key = k;
+      const a = ((img == first ? U0 : r.sun) + by - ROT) * Math.PI * 2; v.nbD.value.set(Math.sin(a), -Math.cos(a)); 
+      // by night the game is lit a hundred times darker: every sky is brought near that, bright ones stay a little brighter, and haze takes the colours of its horizon
+      const n0 = night && img != first ? .008 * (L(r.all) / .056) ** .3 / Math.max(1e-4, L(r.all)) : 0; v.nbN.value = n0; if (n0) { v.nbA.value.set(...r.far.map(x => x * n0 * .6)); v.nbB.value.set(...r.near.map(x => x * n0 * .7)) }
+      tex.image = turn(img, by); tex.needsUpdate = true; key = k;
     }
-    v.nbG.value = (night ? 1 : s.gain) * (NB.skyFit || 1);
+    v.nbG.value = s.gain * (night ? 1 : NB.skyFit || 1);
   }
   NB.skyStart = async (t, isNight) => { tex = t; first = t.image; night = isNight; try { const o = await store('readonly', s => s.get('own')); if (o) { own = await load(o.blob); NB.skyNote = `In use: ${o.name}.` } } catch {} apply() };
   NB.skyNight = e => { night = !!e; if (tex) apply() };
   // looked at with every picture; a new sky is painted when the choice has stood still for a moment
-  NB.skyTick = () => { if (!tex) return; const s = NB.sky(), now = s.id + s.turn + s.gain + !!own + key; if (now != seen) { seen = now; wait = performance.now() + 160 } else if (wait && performance.now() > wait) { wait = 0; apply(); const n = NB.sky(); seen = n.id + n.turn + n.gain + !!own + key } };
+  NB.skyTick = () => { if (!tex) return; const s = NB.sky(night), now = s.id + s.turn + s.gain + !!own + key; if (now != seen) { seen = now; wait = performance.now() + 160 } else if (wait && performance.now() > wait) { wait = 0; apply(); const n = NB.sky(night); seen = n.id + n.turn + n.gain + !!own + key } };
 })();
