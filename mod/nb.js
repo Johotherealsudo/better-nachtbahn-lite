@@ -1,4 +1,4 @@
-// NACHTBAHN mod, page side: speed effects, the SoundCloud page, the phone screen. Loaded before the game's own bundle.
+// Better Nachtbahn, page side: speed effects, the SoundCloud page, the phone screen. Loaded before the game's own bundle.
 (() => {
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
@@ -11,6 +11,12 @@
 
   const NB = window.NB = {
     S: { power: 1 }, v: {}, skyTick() {}, ramp, // the game bundle points S at its own settings
+    // the mod's part of the game's Credits page, above the game's own
+    credits: () => `<div id="nbcred"><p class="t">Better Nachtbahn</p><p>Version ${NB.version || ''}, an unofficial mod by Johotherealsudo. Free on github.com/Johotherealsudo/better-nachtbahn, the mod's own code under the MIT licence.</p>
+      <h3>The game</h3><p>NACHTBAHN is made by MotatoDev and belongs to MotatoDev: motatodev.itch.io/nachtbahn. Without it there would be nothing to make better. MotatoDev has nothing to do with this mod.</p>
+      <h3>New in the mod</h3><p>Speed feel, dusk and night skies, SoundCloud on the phone, multiplayer for four and the computer riders.</p>
+      <h3>Parts by others</h3><p>Ad blocker: @ghostery/adblocker, Mozilla Public License 2.0 (github.com/ghostery/adblocker). Its lists: EasyList, EasyPrivacy and EasyList Germany by The EasyList authors (easylist.to), Creative Commons Attribution-ShareAlike 3.0.</p>
+      <p>Music comes from SoundCloud, which belongs to SoundCloud and has nothing to do with this mod. The songs belong to their artists.</p></div><h3 class="nbgame">The game's own credits</h3>`,
     // extra degrees of view
     fovAt: v => Math.min(30, 12 * part(v, 'view')),
     fovNow: 0, fovT: 0,
@@ -110,7 +116,7 @@
   #nb .site{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;color:#a9b6c1}`;
   let el, rode = false; const $ = s => el.querySelector(s);
   function build() {
-    const st = document.createElement('style'); st.textContent = css; document.head.append(st);
+    const st = document.createElement('style'); st.textContent = css + '#nbcred .t{font-size:30px;font-weight:600;line-height:1.2;color:#fff;margin:0 0 6px}#menu .cred .nbgame{font-size:22px;margin:30px 0 8px;padding-top:22px;border-top:1px solid #ffffff2e}'; document.head.append(st);
     el = document.createElement('div'); el.id = 'nb'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'SoundCloud');
     el.innerHTML = `<div class="bar"><button id="nbback">‹ Back</button><button id="nbhome">Home</button><span class="gap"></span><button id="nbx">Return to game (F8 or B)</button></div><div class="site" role="status">Loading SoundCloud…</div>`;
     document.body.append(el);

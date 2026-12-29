@@ -1,4 +1,4 @@
-// NACHTBAHN mod, the sky at dusk and by night. Every preset is painted by the shader below, no pictures are shipped. The game takes its
+// Better Nachtbahn, the sky at dusk and by night. Every preset is painted by the shader below, no pictures are shipped. The game takes its
 // reflections and its light from the same picture; haze and scenery light are set from it here, so everything fits together.
 (() => {
   const NB = window.NB, W = 4096, H = 1024, U0 = .655, ROT = .605, clamp = (x, a, b) => Math.min(b, Math.max(a, x));

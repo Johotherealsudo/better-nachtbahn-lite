@@ -1,11 +1,11 @@
-# NACHTBAHN Mod installer (unofficial).
-#   irm https://raw.githubusercontent.com/Johotherealsudo/nachtbahn-mod/main/install.ps1 | iex
+# Better Nachtbahn installer (unofficial).
+#   irm https://raw.githubusercontent.com/Johotherealsudo/better-nachtbahn/main/install.ps1 | iex
 # What it does: puts the mod into <game>\resources\app, renames the game's app.asar to game.asar next to it, and flips
 # three switches (3 bytes) inside NACHTBAHN.exe, so the game loads that folder. uninstall.ps1 undoes all of it.
 # The game is found by itself; another place can be given with $env:NACHTBAHN_PATH.
 & {
   $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
-  $repo = 'Johotherealsudo/nachtbahn-mod'; $temp = $null
+  $repo = 'Johotherealsudo/better-nachtbahn'; $temp = $null
   try {
     # ---- find the game ----
     $places = @($env:NACHTBAHN_PATH)
@@ -29,7 +29,7 @@
     else {
       Write-Host 'Downloading the mod...'
       [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-      $temp = Join-Path ([IO.Path]::GetTempPath()) ('nachtbahn-mod-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory $temp | Out-Null
+      $temp = Join-Path ([IO.Path]::GetTempPath()) ('better-nachtbahn-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory $temp | Out-Null
       Invoke-WebRequest "https://github.com/$repo/archive/refs/heads/main.zip" -OutFile "$temp\mod.zip" -UseBasicParsing
       Expand-Archive -LiteralPath "$temp\mod.zip" -DestinationPath $temp
       $src = (Get-ChildItem -LiteralPath $temp -Directory | Select-Object -First 1).FullName
@@ -61,13 +61,15 @@
 
     # ---- one click to remove it: Start menu and Windows' list of installed apps ----
     $run = "-NoProfile -ExecutionPolicy Bypass -File `"$app\uninstall.ps1`""; $ps = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-    $l = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Programs'))\Uninstall NACHTBAHN Mod.lnk")
+    $l = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Programs'))\Uninstall Better Nachtbahn.lnk")
     $l.TargetPath = $ps; $l.Arguments = $run; $l.IconLocation = "$exe,0"; $l.Save()
+    # the mod's name before 2.1.2
+    $was = "$([Environment]::GetFolderPath('Programs'))\Uninstall NACHTBAHN Mod.lnk"; if (Test-Path -LiteralPath $was) { Remove-Item -LiteralPath $was }
     $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\NachtbahnMod'; New-Item $key -Force | Out-Null
-    $v = @{ DisplayName = 'NACHTBAHN Mod (unofficial)'; DisplayVersion = (Get-Content -LiteralPath "$app\package.json" -Raw | ConvertFrom-Json).version; Publisher = 'Johotherealsudo'; DisplayIcon = "$exe,0"; UninstallString = "`"$ps`" $run" }
+    $v = @{ DisplayName = 'Better Nachtbahn (unofficial)'; DisplayVersion = (Get-Content -LiteralPath "$app\package.json" -Raw | ConvertFrom-Json).version; Publisher = 'Johotherealsudo'; DisplayIcon = "$exe,0"; UninstallString = "`"$ps`" $run" }
     foreach ($n in $v.Keys) { Set-ItemProperty $key $n $v[$n] }; foreach ($n in 'NoModify', 'NoRepair') { Set-ItemProperty $key $n 1 -Type DWord }
     Write-Host 'Done. Start NACHTBAHN as always, the mod is in it.' -ForegroundColor Green
-    Write-Host 'To remove it: Start menu, "Uninstall NACHTBAHN Mod".'
+    Write-Host 'To remove it: Start menu, "Uninstall Better Nachtbahn".'
   }
   catch { Write-Host "Not installed: $($_.Exception.Message)" -ForegroundColor Red }
   finally { if ($temp -and (Test-Path -LiteralPath $temp)) { Remove-Item -LiteralPath $temp -Recurse -Force } }

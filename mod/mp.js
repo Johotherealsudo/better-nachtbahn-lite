@@ -1,4 +1,4 @@
-// NACHTBAHN mod, multiplayer: up to four riders on one road. One player hosts, the others are connected straight to that PC.
+// Better Nachtbahn, multiplayer: up to four riders on one road. One player hosts, the others are connected straight to that PC.
 // The road is the same for everyone in the game itself. The host's game moves the traffic, every game moves its own bike.
 (() => {
   const NB = window.NB, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), MAX = 4, VERSION = 1, now = () => performance.now();

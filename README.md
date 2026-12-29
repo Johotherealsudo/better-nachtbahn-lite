@@ -1,4 +1,4 @@
-# NACHTBAHN Mod
+# Better Nachtbahn
 
 An unofficial mod for [NACHTBAHN](https://motatodev.itch.io/nachtbahn) by MotatoDev, made for version 1.5.0 on Windows. It makes speed feel fast, brings SoundCloud onto the phone on your handlebar and lets you ride online with up to 3 friends.
 
@@ -9,14 +9,14 @@ An unofficial mod for [NACHTBAHN](https://motatodev.itch.io/nachtbahn) by Motato
 Install NACHTBAHN, close it, open PowerShell and paste:
 
 ```powershell
-irm https://raw.githubusercontent.com/Johotherealsudo/nachtbahn-mod/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Johotherealsudo/better-nachtbahn/main/install.ps1 | iex
 ```
 
 Then start NACHTBAHN as always. The mod is in it.
 
 ## Uninstall
 
-One click: Start menu, **Uninstall NACHTBAHN Mod**. It is also in the Windows list of installed apps. The game is then the original again, byte for byte. Your scores and settings stay, the SoundCloud login is deleted.
+One click: Start menu, **Uninstall Better Nachtbahn**. It is also in the Windows list of installed apps. The game is then the original again, byte for byte. Your scores and settings stay, the SoundCloud login is deleted.
 
 ## What you get
 

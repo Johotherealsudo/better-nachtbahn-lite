@@ -1,6 +1,6 @@
 {
   "name": "nachtbahn",
-  "version": "2.1.1",
-  "description": "NACHTBAHN with the mod",
+  "version": "2.1.2",
+  "description": "NACHTBAHN with Better Nachtbahn",
   "main": "main.cjs"
 }

@@ -1,4 +1,4 @@
-// NACHTBAHN mod, desktop side: the real SoundCloud site inside the game window, then the game's own main file.
+// Better Nachtbahn, desktop side: the real SoundCloud site inside the game window, then the game's own main file.
 // Runs from resources/app, next to the game's own package, which the installer renamed to game.asar. The game's files are changed only in memory, while they are served.
 // The site gets no preload and no bridge. The mod only reads what is playing.
 const { app, BrowserWindow, clipboard, WebContentsView, dialog, ipcMain, net, protocol, session } = require('electron'), hosts = require('./hosts.cjs'), fs = require('fs'), path = require('path');
@@ -68,7 +68,7 @@ function change() {
   const { PATCHES, BOOT, INDEX, patch } = require('./patches.cjs'), dist = path.join(GAME, 'dist'), names = fs.readdirSync(path.join(dist, 'assets'));
   const one = re => { const f = names.filter(n => re.test(n)); if (f.length != 1) throw new Error('unknown game files'); return 'assets/' + f[0] };
   const out = [[one(/^main-.*\.js$/), PATCHES], [one(/^boot-.*\.js$/), BOOT], ['index.html', INDEX]].map(([f, list]) => ['/' + f, patch(fs.readFileSync(path.join(dist, f), 'utf8'), list)]);
-  for (const [f, text] of out) served.set(f, text); served.set('/', served.get('/index.html')); for (const f of ['nb.js', 'sky.js', 'mp.js']) served.set('/' + f, fs.readFileSync(path.join(__dirname, f), 'utf8'));
+  for (const [f, text] of out) served.set(f, text); served.set('/', served.get('/index.html')); for (const f of ['nb.js', 'sky.js', 'mp.js']) served.set('/' + f, fs.readFileSync(path.join(__dirname, f), 'utf8')); served.set('/nb.js', served.get('/nb.js') + `;NB.version=${JSON.stringify(require('./package.json').version)};`);
 }
 const info = JSON.parse(fs.readFileSync(path.join(GAME, 'package.json'), 'utf8')); app.setVersion(info.version); app.setAppPath(GAME);
 try {
@@ -79,6 +79,6 @@ try {
   });
   app.whenReady().then(() => session.defaultSession.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'bridge.cjs') }));
 } catch (e) {
-  served.clear(); app.whenReady().then(() => dialog.showMessageBox({ type: 'info', title: 'NACHTBAHN Mod', message: 'The mod does not fit this version of NACHTBAHN.', detail: `The game starts without it. Look for a newer version of the mod.\n\n${e.message}` }));
+  served.clear(); app.whenReady().then(() => dialog.showMessageBox({ type: 'info', title: 'Better Nachtbahn', message: 'The mod does not fit this version of NACHTBAHN.', detail: `The game starts without it. Look for a newer version of the mod.\n\n${e.message}` }));
 }
 require(path.join(GAME, info.main));

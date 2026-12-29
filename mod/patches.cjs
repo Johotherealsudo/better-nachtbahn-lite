@@ -40,6 +40,7 @@ const PATCHES = [
   { area: "menu", why: "Reset to default resets it", find: "Object.assign(this.sound.vol,this.sound.first),", put: "G.nbVol=1,Object.assign(this.sound.vol,this.sound.first)," },
   { area: "menu", why: "preview of the sky beside the settings", find: "classList.toggle(`on`,e.k==`bright`)", put: "classList.toggle(`on`,e.k==`bright`),NB.skyShow(this.pg,e.k)" },
   { area: "menu", why: "no preview on another page of the settings", find: "querySelector(`.test`).classList.remove(`on`),this.sync()", put: "querySelector(`.test`).classList.remove(`on`),NB.skyShow(this.pg,``),this.sync()" },
+  { area: "menu", why: "the mod on the Credits page, above the game's own credits", find: "<h2>Credits</h2><div class=\"cred\" tabindex=\"-1\"><p>", put: "<h2>Credits</h2><div class=\"cred\" tabindex=\"-1\">${NB.credits()}<p>" },
   { area: "menu", why: "Change music opens SoundCloud", find: "act(e){if(e==`rival`){", put: "act(e){if(e==`nbmusic`)return NB.open();if(e==`nbmp`)return NB.mp.open();if(e==`rival`){" },
   { area: "multiplayer", why: "bikes for the other riders", find: "xB=new TE(tR,Cz,xz.scene.getObjectByName(`bike`)),", put: "xB=new TE(tR,Cz,xz.scene.getObjectByName(`bike`)),nbR=[0,1,2].map(()=>new TE(tR,Cz,xz.scene.getObjectByName(`bike`)))," },
   { area: "multiplayer", why: "the other riders are solid, only the game's own ghost fades", find: "i=e?Math.min(1,Math.max(0,(Math.abs(r)-5)/9)):0,", put: "i=e?e.mp?1:Math.min(1,Math.max(0,(Math.abs(r)-5)/9)):0," },

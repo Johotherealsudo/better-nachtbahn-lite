@@ -1,4 +1,4 @@
-# Removes the NACHTBAHN Mod and puts the game back exactly as it was. Lives in <game>\resources\app.
+# Removes Better Nachtbahn and puts the game back exactly as it was. Lives in <game>\resources\app.
 $ErrorActionPreference = 'Stop'; $ok = $false
 try {
   $app = $PSScriptRoot; $exe = Join-Path (Split-Path (Split-Path $app)) 'NACHTBAHN.exe'
@@ -17,7 +17,7 @@ try {
   $same = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -eq $was.sha256
   # the SoundCloud login goes too; scores and settings of the game stay
   $login = "$env:APPDATA\nachtbahn\Partitions\soundcloud"; if (Test-Path -LiteralPath $login) { Remove-Item -LiteralPath $login -Recurse -Force }
-  $lnk = "$([Environment]::GetFolderPath('Programs'))\Uninstall NACHTBAHN Mod.lnk"; if (Test-Path -LiteralPath $lnk) { Remove-Item -LiteralPath $lnk }
+  $lnk = "$([Environment]::GetFolderPath('Programs'))\Uninstall Better Nachtbahn.lnk"; if (Test-Path -LiteralPath $lnk) { Remove-Item -LiteralPath $lnk }
   $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\NachtbahnMod'; if (Test-Path $key) { Remove-Item $key }
   Set-Location $env:TEMP; Remove-Item -LiteralPath $app -Recurse -Force
   Write-Host 'The mod is gone.' -ForegroundColor Green
