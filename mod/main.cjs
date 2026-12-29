@@ -56,7 +56,7 @@ function change() {
   const { PATCHES, BOOT, INDEX, patch } = require('./patches.cjs'), dist = path.join(GAME, 'dist'), names = fs.readdirSync(path.join(dist, 'assets'));
   const one = re => { const f = names.filter(n => re.test(n)); if (f.length != 1) throw new Error('unknown game files'); return 'assets/' + f[0] };
   const out = [[one(/^main-.*\.js$/), PATCHES], [one(/^boot-.*\.js$/), BOOT], ['index.html', INDEX]].map(([f, list]) => ['/' + f, patch(fs.readFileSync(path.join(dist, f), 'utf8'), list)]);
-  for (const [f, text] of out) served.set(f, text); served.set('/', served.get('/index.html')); served.set('/nb.js', fs.readFileSync(path.join(__dirname, 'nb.js'), 'utf8'));
+  for (const [f, text] of out) served.set(f, text); served.set('/', served.get('/index.html')); for (const f of ['nb.js', 'sky.js']) served.set('/' + f, fs.readFileSync(path.join(__dirname, f), 'utf8'));
 }
 const info = JSON.parse(fs.readFileSync(path.join(GAME, 'package.json'), 'utf8')); app.setVersion(info.version); app.setAppPath(GAME);
 try {

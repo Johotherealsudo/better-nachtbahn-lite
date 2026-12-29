@@ -10,13 +10,13 @@
   const wave = (t, f, p) => Math.sin(t * f + p) * .6 + Math.sin(t * f * 1.73 + p * 2.1) * .4;
 
   const NB = window.NB = {
-    S: { power: 1 }, ramp, // the game bundle points S at its own settings
+    S: { power: 1 }, v: {}, skyTick() {}, ramp, // the game bundle points S at its own settings
     // extra degrees of view
     fovAt: v => Math.min(30, 12 * part(v, 'view')),
     fovNow: 0, fovT: 0,
     // the same, eased over time so a crash or a restart does not snap
     fov(v) {
-      const now = performance.now(), dt = Math.min(.1, (now - NB.fovT) / 1000); NB.fovT = now;
+      NB.skyTick(); const now = performance.now(), dt = Math.min(.1, (now - NB.fovT) / 1000); NB.fovT = now;
       return NB.fovNow += (NB.fovAt(v) - NB.fovNow) * (1 - Math.exp(-dt * 4));
     },
     blur: v => 1 + .7 * part(v, 'blur'),
