@@ -1,6 +1,6 @@
 {
   "name": "nachtbahn",
-  "version": "2.7.1",
+  "version": "2.7.2",
   "nachtbahn": "1.6.0",
   "description": "NACHTBAHN with Better Nachtbahn",
   "main": "main.cjs"

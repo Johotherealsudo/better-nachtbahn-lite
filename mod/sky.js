@@ -73,7 +73,7 @@
   NB.pickSky = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/jpeg,image/png,image/webp'; i.onchange = () => i.files[0] && NB.setSky(i.files[0], i.files[0].name); i.click() };
 
   // ---- hand it to the game ----
-  let tex = null, first = null, ref = null, key = '', wait = 0, seen = '', night = false; const made = {}; NB.skySync = () => {};
+  let tex = null, first = null, ref = null, key = '', lit = '', wait = 0, seen = '', night = false; const made = {}; NB.skySync = () => {};
   function picture(id) { if (id == 'custom') return own; if (!P[id]) return first; if (made.id != id) { made.img = render(P[id]); made.id = id } return made.img }
   // ---- the chosen sky beside the settings, looking down the road; it shows the dusk sky after a night ride too ----
   let box = null; const RW = 960, RH = 480;
@@ -105,9 +105,13 @@
       const a = ((img == first ? U0 : r.sun) + by - ROT) * Math.PI * 2; v.nbD.value.set(Math.sin(a), -Math.cos(a)); 
       // by night the game is lit a hundred times darker: every sky is brought near that, bright ones stay a little brighter, and haze takes the colours of its horizon
       const n0 = night && img != first ? .008 * (L(r.all) / .056) ** .3 / Math.max(1e-4, L(r.all)) : 0; v.nbN.value = n0; if (n0) { v.nbA.value.set(...r.far.map(x => x * n0 * .6)); v.nbB.value.set(...r.near.map(x => x * n0 * .7)) }
+      // the game's own warm sunlight turns into the colour of this sky near its sun
+      const B = v.nbB.value.toArray(), own0 = night || img == first; v.nbO.value = own0 ? 0 : 1; v.nbW.value.set(...(own0 ? [1, 1, 1] : [.40, .285, .235].map((x, i) => clamp(B[i] / L(B) / (x / .3145), .4, 1.8))));
       tex.image = turn(img, by); tex.needsUpdate = true; key = k;
     }
     v.nbG.value = s.gain * (night ? 1 : NB.skyFit || 1);
+    // cars, rider and bike are lit by a small picture of the sky that the game makes once at the start. Night has its own lamps
+    const now = key + v.nbG.value; if (!night && lit != now) { const t0 = performance.now(); if (lit) NB.skyLight?.(); lit = now; NB.skyLitMs = performance.now() - t0 }
   }
   NB.skyStart = async (t, isNight) => { tex = t; first = t.image; night = isNight; try { const o = await store('readonly', s => s.get('own')); if (o) { own = await load(o.blob); NB.skyNote = `In use: ${o.name}.` } } catch {} apply() };
   NB.skyNight = e => { night = !!e; if (tex) apply() };

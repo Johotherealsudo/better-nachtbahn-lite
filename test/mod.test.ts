@@ -103,3 +103,7 @@ test("hidden speed: one choice, older settings carried over, the bend is the pic
   NB.G = { nbRide: false, nbVeil: "blur" }; rd.tick(1); expect(rd.veiled()).toBe(true); expect(rd.bend(.7, 16 / 9)).toBeCloseTo(1); NB.G.nbVeil = "cam"; expect(rd.veiled()).toBe(false); expect(rd.veilRow().o().map((x: any) => x[0])).toEqual(["cam", "off", "blur", "pixel"]);
   NB.G = { nbRide: true, nbRdLens: 2 }; rd.tick(1); expect(rd.bend(1.31640625, 16 / 9)).toBeCloseTo(1, 2); expect(rd.bend(0, 16 / 9)).toBeLessThan(.8); NB.G = { nbRide: false }; rd.tick(1); NB.G = {};
 });
+test("a new sky makes the light on cars again, and nothing keeps the pink of the first one", () => { const { PATCHES } = require("../mod/patches.cjs"), put = (s: string) => PATCHES.find((p: any) => p.find.includes(s)).put;
+  const light = put("new S_(e).fromScene"); expect(light).toContain("NB.skyLight="); expect(light).toContain("_allocateTarget=()=>nbT"); expect(light.startsWith("return")).toBe(false); expect(light).toContain("return nbT.texture");
+  expect(put("#define WRM 1.")).toContain("nbO<.5?min(c,m)"); for (const s of ["vec3(2.3,1.9,1.5)", "vec3 up=min("]) expect(put(s)).toContain("nbCap(");
+  const sky = require("fs").readFileSync(import.meta.dir + "/../mod/sky.js", "utf8"); expect(sky).toContain("NB.skyLight?.()"); expect(sky).toContain("own0 ? [1, 1, 1]") });
