@@ -6,7 +6,7 @@ An unofficial mod for [NACHTBAHN](https://motatodev.itch.io/nachtbahn) by Motato
 
 ## Install
 
-Install NACHTBAHN, close it, open PowerShell and paste:
+Install NACHTBAHN or unpack its ZIP (right click, **Extract All**), close the game, open PowerShell and paste:
 
 ```powershell
 irm https://raw.githubusercontent.com/Johotherealsudo/better-nachtbahn/main/install.ps1 | iex
@@ -72,6 +72,7 @@ There is no game server. The host's PC runs the ride and the others connect stra
 
 - **Update the mod**: Settings, Game, Better Nachtbahn. If there is a newer version, the button is in the main menu too. The game closes, the installer runs, and the game opens again. The mod looks once per start, unless **Look for updates** is off.
 - After a game update the mod is gone. Run the install command again. If the mod does not fit the new version yet, the game says so and starts without it. That window has a button that installs a version that fits as soon as there is one.
+- The game from the ZIP: the installer finds it in Downloads, Desktop and Documents. Put the folder where it should stay before you install the mod, because the uninstaller remembers the place. For a new version of the game, unpack the new ZIP and run the install command again.
 - The game somewhere else? `$env:NACHTBAHN_PATH = 'D:\Games\NACHTBAHN'`, then the install command.
 - Look at [install.ps1](install.ps1) before you run it, as with every script from the internet.
 

@@ -2,14 +2,14 @@
 #   irm https://raw.githubusercontent.com/Johotherealsudo/better-nachtbahn/main/install.ps1 | iex
 # What it does: puts the mod into <game>\resources\app, renames the game's app.asar to game.asar next to it, and flips
 # three switches (3 bytes) inside NACHTBAHN.exe, so the game loads that folder. uninstall.ps1 undoes all of it.
-# The game is found by itself; another place can be given with $env:NACHTBAHN_PATH.
+# The game is found by itself, installed or unpacked from the ZIP into Downloads, Desktop or Documents; another place can be given with $env:NACHTBAHN_PATH.
 & {
   $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
   $repo = 'Johotherealsudo/better-nachtbahn'; $temp = $null
   try {
     # ---- find the game ----
     $places = @($env:NACHTBAHN_PATH)
-    if (-not $env:NACHTBAHN_PATH) {
+    if (-not $env:NACHTBAHN_PATH -and -not $env:NACHTBAHN_MOD_TEST_FOLDER) {
       foreach ($k in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*') {
         Get-ItemProperty $k -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'NACHTBAHN*' -and $_.PSChildName -ne 'NachtbahnMod' -and $_.UninstallString } |
           ForEach-Object { if ($_.UninstallString -match '^"?([^"]+)\\[^\\"]+\.exe') { $places += $Matches[1] } }
@@ -17,8 +17,22 @@
       $places += "$env:LOCALAPPDATA\Programs\NACHTBAHN"
       $places += @(Get-ChildItem "$env:APPDATA\itch\apps" -Directory -Filter 'nachtbahn*' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
     }
-    $game = $places | Where-Object { $_ -and (Test-Path -LiteralPath "$_\NACHTBAHN.exe") -and ((Test-Path -LiteralPath "$_\resources\app.asar") -or (Test-Path -LiteralPath "$_\resources\game.asar")) } | Select-Object -First 1
-    if (-not $game) { throw 'NACHTBAHN was not found. Install the game first, or set $env:NACHTBAHN_PATH to its folder and run this again.' }
+    $isGame = { $_ -and (Test-Path -LiteralPath "$_\NACHTBAHN.exe") -and ((Test-Path -LiteralPath "$_\resources\app.asar") -or (Test-Path -LiteralPath "$_\resources\game.asar")) }
+    $game = $places | Where-Object $isGame | Select-Object -First 1
+    $zip = $null
+    if (-not $game -and -not $env:NACHTBAHN_PATH) {
+      # not installed, so probably unpacked from the ZIP: the open game shows where, else the usual folders are searched, the newest first
+      $places = @(Get-Process NACHTBAHN -ErrorAction SilentlyContinue | Where-Object { $_.Path -and -not $env:NACHTBAHN_MOD_TEST_FOLDER } | ForEach-Object { Split-Path $_.Path })
+      $folders = if ($env:NACHTBAHN_MOD_TEST_FOLDER) { @($env:NACHTBAHN_MOD_TEST_FOLDER) } else {
+        @((New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path, [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('MyDocuments'))
+      }
+      $folders = @($folders | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -Unique)
+      $places += @($folders | ForEach-Object { Get-ChildItem -LiteralPath $_ -Filter NACHTBAHN.exe -File -Recurse -Depth 3 -ErrorAction SilentlyContinue } | Sort-Object CreationTime -Descending | ForEach-Object { $_.DirectoryName })
+      $game = $places | Where-Object $isGame | Select-Object -First 1
+      if (-not $game) { $zip = $folders | ForEach-Object { Get-ChildItem -LiteralPath $_ -Filter 'nachtbahn*windows*.zip' -File -ErrorAction SilentlyContinue } | Select-Object -First 1 }
+    }
+    if ($zip) { throw "The game is still packed. Right click on $($zip.FullName), choose Extract All, then run this again." }
+    if (-not $game) { throw 'NACHTBAHN was not found. Install it or unpack its ZIP in Downloads first, or set $env:NACHTBAHN_PATH to its folder, then run this again.' }
     $game = (Resolve-Path -LiteralPath $game).ProviderPath; $exe = "$game\NACHTBAHN.exe"; $app = "$game\resources\app"
     Write-Host "Game: $game"
     if (Get-Process NACHTBAHN -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) { throw 'NACHTBAHN is running. Close it and run this again.' }
