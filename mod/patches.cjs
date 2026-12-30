@@ -152,7 +152,7 @@ const PATCHES = [
     area: 'view',
     why: 'ride cam: the upper arm reaches back past the camera, its open end is never seen',
     find: 'uniform float uT,uCuff,uSoft;varying vec4 vCl;',
-    put: 'uniform float uT,uCuff,uSoft,nbArm;varying vec4 vCl;',
+    put: 'uniform float uT,uCuff,uSoft,nbArm;uniform vec4 nbP;varying vec4 vCl;',
   },
   {
     area: 'view',
@@ -166,13 +166,48 @@ const PATCHES = [
     find: 'vCl=vec4(position.x,s*1.6,p.w,',
     put: 'vCl=vec4(position.x,(s+nbS)*1.6,p.w,',
   },
-  { area: 'view', why: 'ride cam: arm length, value', find: 'uSoft:{value:1}};for(let a of[0,1]){', put: 'uSoft:{value:1},nbArm:NB.rd.arm};for(let a of[0,1]){' },
+  { area: 'view', why: 'ride cam: arm length, value', find: 'uSoft:{value:1}};for(let a of[0,1]){', put: 'uSoft:{value:1},nbArm:(NB.wear.start(vs),NB.rd.arm)};for(let a of[0,1]){' },
   {
     area: 'view',
     why: 'ride cam: draw the whole sleeve',
     find: 'if(!o)continue;let s=o.length;if(!n){',
     put: 'if(!o)continue;let s=o.length;if(!n&&!NB.rd.arm.value){',
   },
+  { area: 'view', why: 'clothing: values', find: 't.uniforms.uK=v,t.uniforms.uGC=k,', put: 'b||e==`denim`?Object.assign(t.uniforms,NB.wear.u):0,t.uniforms.uK=v,t.uniforms.uGC=k,' },
+  {
+    area: 'view',
+    why: 'clothing: patterns',
+    find: 'return smoothstep(a,b,x);}${m?Fb:``}`)',
+    put: 'return smoothstep(a,b,x);}${m?Fb:``}${b||e==`denim`?NB.wear.glsl:``}`)',
+  },
+  {
+    area: 'view',
+    why: 'clothing: jacket',
+    find: 'S?`vec3 vCol=vec3(clamp(vCl.z,0.,1.),0.,0.);',
+    put: 'S?`diffuseColor.rgb=nbJack(diffuseColor.rgb,vRe,vCl.x,vCl.y,uCuff*1.6+.004);vec3 vCol=vec3(clamp(vCl.z,0.,1.),0.,0.);',
+  },
+  {
+    area: 'view',
+    why: 'clothing: gloves',
+    find: ':b?`vec3 mk_=texture2D(tMk,vH).rgb,',
+    put: ':b?`diffuseColor.rgb=nbGlove(diffuseColor.rgb,vRe);vec3 mk_=texture2D(tMk,vH).rgb,',
+  },
+  {
+    area: 'view',
+    why: 'clothing: trousers',
+    find: ':`vec3 vCol=clamp(vColor.rgb,0.,1.);diffuseColor.rgb*=vCol.r;`)',
+    put: ':(e==`denim`?`if(nbT1.a>.5)diffuseColor.rgb=nbT1.rgb;`:``)+`vec3 vCol=clamp(vColor.rgb,0.,1.);diffuseColor.rgb*=vCol.r;`)',
+  },
+  { area: 'view', why: 'clothing: leather has no nap', find: 'fb=texture2D(tHo,vec2(vCl.y*4.,vCl.x)).rgb;', put: 'fb=texture2D(tHo,vec2(vCl.y*4.,vCl.x)).rgb;if(nbP.y>.5)fb=vec3(.5);' },
+  {
+    area: 'view',
+    why: 'clothing: leather shines and has creases',
+    find: '\n roughnessFactor=1.;`,lb=`{',
+    put: '\n roughnessFactor=nbP.y>.5?clamp(.50+.20*n3(vRe*31.),.45,.75):1.;`,lb=`{if(nbP.y>.5)normal=bump(normal,nbCrease(vRe),1.);',
+  },
+  { area: 'view', why: 'clothing: leather hardly flutters', find: 'A=uAir.w*uSoft*cu_', put: 'A=(nbP.y>.5?.18:1.)*uAir.w*uSoft*cu_' },
+  { area: 'view', why: 'clothing: leather shines', find: 'reflectedLight.indirectSpecular*=.10;', put: 'reflectedLight.indirectSpecular*=nbP.y>.5?.6:.10;' },
+  { area: 'view', why: 'clothing: colours keep their colour', find: 'vec3(.985,1.,1.045),d_,.35)', put: 'vec3(.985,1.,1.045),d_,max(.35,nbC))' },
   { area: 'view', why: 'ride cam: the camera leans along', find: '-n*.055+t*X.wob', put: '-n*(.055+t*NB.rd.lean())+t*X.wob' },
   {
     area: 'view',
@@ -247,7 +282,7 @@ const PATCHES = [
     area: 'menu',
     why: 'connect the mod to pause, resume and the saved settings',
     find: '},$=new nw({sound:yk',
-    put: '};NB.mp.game={look:()=>DD(),X,gears:j0,lanes:p8,bend:e=>o2(e).k,bikes:Object.keys(dx),canvas:cD,mode:()=>Z.dark||oO?`away`:Z.mode,trial:()=>!!Z.trial,fade:()=>Z.fade,time:()=>a.ride===`night`?`night`:`dusk`,start:e=>$.act(`ride-`+e),bike:()=>a.bike,body:e=>[...l8,u8].find(t=>t[1]===e),at:(e,t)=>{let n=s2(e,t);return new H(n.x,n.y,n.z)},tone:(e,t,n)=>yk.do(`tone`,e,t,n),paint:(e,t)=>dx[t]&&e7(nbR[e].mesh.geometry,t,Nb.bikepaint),warp:(e,t,n)=>{Dk(),Object.assign(X,C3(),fS(fk(),0),{s:e,u:t,v:n,gear:1,rpm:.1,time:X.time,box:o()}),n>0&&Ok(n,1+[1,2,3,4,5,6].findIndex(e=>n/j0[e]<.85)||6),w3(X),Z.fade=1;for(let e=0;e<20;e++)MO.update(X.s,s2(X.s,X.u,mD));Z.open=-1,Z.mode=`ride`,$.show(null),n>0&&uk.clear(e,50,90),yk.do(`open`,1,.25)}};NB.mp.wrap(uk);NB.pause=hA;NB.riding=()=>Z.mode==`ride`;NB.G=a;NB.save=D;NB.files={next:()=>vk.next(),prev:()=>vk.prev(),play:()=>vk.toggle()};NB.hush=()=>vk.song&&!vk.paused&&vk.toggle();NB.vol=()=>yk.vol.mute?0:Math.min(1,Math.max(0,(yk.vol.master??1)*(+a.nbVol>=0?+a.nbVol:1)));NB.skySync=()=>$.sync();NB.resume=()=>Z.mode==`pause`&&$.act(`resume`);NB.S={get power(){return a.sfAdv?1:Math.min(1.5,Math.max(0,+a.speedFeel||0))}};for(let[e,t]of[[`view`,`sfView`],[`blur`,`sfBlur`],[`edge`,`sfEdge`],[`wind`,`sfWind`],[`shake`,`sfShake`]])Object.defineProperty(NB.S,e,{get:()=>a.sfAdv?Math.min(2,Math.max(0,+a[t]||0)):1});Object.defineProperty(NB.S,`from`,{get:()=>a.sfAdv?+a.sfFrom||0:100});Object.defineProperty(NB.S,`full`,{get:()=>a.sfAdv?+a.sfFull||300:300});NB.old!=null&&(a.speedFeel=NB.old,D());var $=new nw({sound:yk',
+    put: '};NB.mp.game={look:()=>DD(),X,gears:j0,lanes:p8,bend:e=>o2(e).k,bikes:Object.keys(dx),canvas:cD,mode:()=>Z.dark||oO?`away`:Z.mode,trial:()=>!!Z.trial,fade:()=>Z.fade,time:()=>a.ride===`night`?`night`:`dusk`,start:e=>$.act(`ride-`+e),bike:()=>a.bike,body:e=>[...l8,u8].find(t=>t[1]===e),at:(e,t)=>{let n=s2(e,t);return new H(n.x,n.y,n.z)},tone:(e,t,n)=>yk.do(`tone`,e,t,n),paint:(e,t,n)=>{dx[t]&&e7(nbR[e].mesh.geometry,t,Nb.bikepaint),NB.wear.body(nbR[e].mesh.geometry,n)},warp:(e,t,n)=>{Dk(),Object.assign(X,C3(),fS(fk(),0),{s:e,u:t,v:n,gear:1,rpm:.1,time:X.time,box:o()}),n>0&&Ok(n,1+[1,2,3,4,5,6].findIndex(e=>n/j0[e]<.85)||6),w3(X),Z.fade=1;for(let e=0;e<20;e++)MO.update(X.s,s2(X.s,X.u,mD));Z.open=-1,Z.mode=`ride`,$.show(null),n>0&&uk.clear(e,50,90),yk.do(`open`,1,.25)}};NB.mp.wrap(uk);NB.pause=hA;NB.riding=()=>Z.mode==`ride`;NB.G=a;NB.save=D;NB.files={next:()=>vk.next(),prev:()=>vk.prev(),play:()=>vk.toggle()};NB.hush=()=>vk.song&&!vk.paused&&vk.toggle();NB.vol=()=>yk.vol.mute?0:Math.min(1,Math.max(0,(yk.vol.master??1)*(+a.nbVol>=0?+a.nbVol:1)));NB.skySync=()=>$.sync();NB.resume=()=>Z.mode==`pause`&&$.act(`resume`);NB.S={get power(){return a.sfAdv?1:Math.min(1.5,Math.max(0,+a.speedFeel||0))}};for(let[e,t]of[[`view`,`sfView`],[`blur`,`sfBlur`],[`edge`,`sfEdge`],[`wind`,`sfWind`],[`shake`,`sfShake`]])Object.defineProperty(NB.S,e,{get:()=>a.sfAdv?Math.min(2,Math.max(0,+a[t]||0)):1});Object.defineProperty(NB.S,`from`,{get:()=>a.sfAdv?+a.sfFrom||0:100});Object.defineProperty(NB.S,`full`,{get:()=>a.sfAdv?+a.sfFull||300:300});NB.old!=null&&(a.speedFeel=NB.old,D());var $=new nw({sound:yk',
   },
   {
     area: 'menu',
@@ -259,13 +294,13 @@ const PATCHES = [
     area: 'menu',
     why: 'Dusk sky in Settings, Game, Colour',
     find: '{t:`head`,n:`Colour`},',
-    put: '{t:`head`,n:`Colour`},...[[`nbSky`,`Dusk sky`,`dusk`],[`nbSkyN`,`Night sky`,`night`]].map(([e,t,n])=>({k:e,t:`pick`,n:t,o:()=>NB.skies,d:e=>e==`custom`?`Your own 360 degree panorama. `+NB.skyNote:`The sky over the ${n} rides. Haze and reflections follow it.`+(n==`night`?` Every sky is dimmed to the dark.`:``)})),{k:`nbSkyFile`,t:`act`,n:`Choose sky picture`,if:()=>a.nbSky==`custom`||a.nbSkyN==`custom`,d:()=>`A 360 degree panorama as JPG, PNG or WebP, best 4096 wide or more. `+NB.skyNote,f:()=>NB.pickSky()},{k:`nbSkyTurn`,t:`range`,lo:0,hi:1,st:.05,n:`Sky rotation`,d:()=>`Turns the chosen sky round you, at dusk and by night. 100% is a full turn.`},{k:`nbSkyGain`,t:`range`,lo:.5,hi:1.5,st:.05,n:`Sky brightness`,d:()=>`Brightness of the chosen sky and its light, at dusk and by night. 100% is normal.`},',
+    put: '...NB.wear.rows(),{t:`head`,n:`Colour`},...[[`nbSky`,`Dusk sky`,`dusk`],[`nbSkyN`,`Night sky`,`night`]].map(([e,t,n])=>({k:e,t:`pick`,n:t,o:()=>NB.skies,d:e=>e==`custom`?`Your own 360 degree panorama. `+NB.skyNote:`The sky over the ${n} rides. Haze and reflections follow it.`+(n==`night`?` Every sky is dimmed to the dark.`:``)})),{k:`nbSkyFile`,t:`act`,n:`Choose sky picture`,if:()=>a.nbSky==`custom`||a.nbSkyN==`custom`,d:()=>`A 360 degree panorama as JPG, PNG or WebP, best 4096 wide or more. `+NB.skyNote,f:()=>NB.pickSky()},{k:`nbSkyTurn`,t:`range`,lo:0,hi:1,st:.05,n:`Sky rotation`,d:()=>`Turns the chosen sky round you, at dusk and by night. 100% is a full turn.`},{k:`nbSkyGain`,t:`range`,lo:.5,hi:1.5,st:.05,n:`Sky brightness`,d:()=>`Brightness of the chosen sky and its light, at dusk and by night. 100% is normal.`},',
   },
   {
     area: 'menu',
     why: 'Speed feel does not rebuild the picture',
     find: '[`move`,`shake`,`calmCrash`,',
-    put: '[`nbRide`,`nbRdLean`,`nbRdDeep`,`nbRdBlur`,`nbRdLens`,`nbRdShake`,`nbVeil`,`nbVol`,`nbSrc`,`nbPhLay`,`nbPhCol`,`nbPhBack`,`nbPhTime`,`nbSky`,`nbSkyN`,`nbSkyTurn`,`nbSkyGain`,`speedFeel`,`sfAdv`,`sfView`,`sfBlur`,`sfEdge`,`sfWind`,`sfShake`,`sfFrom`,`sfFull`,`move`,`shake`,`calmCrash`,',
+    put: '[`nbFit`,`nbWCloth`,`nbWPat`,`nbWJ`,`nbWJ2`,`nbWG`,`nbWG2`,`nbWT`,`nbWJH`,`nbWJ2H`,`nbWGH`,`nbWG2H`,`nbWTH`,`nbWPic`,`nbRide`,`nbRdLean`,`nbRdDeep`,`nbRdBlur`,`nbRdLens`,`nbRdShake`,`nbVeil`,`nbVol`,`nbSrc`,`nbPhLay`,`nbPhCol`,`nbPhBack`,`nbPhTime`,`nbSky`,`nbSkyN`,`nbSkyTurn`,`nbSkyGain`,`speedFeel`,`sfAdv`,`sfView`,`sfBlur`,`sfEdge`,`sfWind`,`sfShake`,`sfFrom`,`sfFull`,`move`,`shake`,`calmCrash`,',
   },
   {
     area: 'menu',
@@ -358,13 +393,13 @@ const PATCHES = [
     area: 'menu',
     why: 'preview of the sky beside the settings',
     find: 'classList.toggle(`on`,e.k==`bright`)',
-    put: 'classList.toggle(`on`,e.k==`bright`),NB.skyShow(this.pg,e.k)',
+    put: 'classList.toggle(`on`,e.k==`bright`),NB.skyShow(this.pg,e.k),NB.wear.show(this.pg,e.k)',
   },
   {
     area: 'menu',
     why: 'no preview on another page of the settings',
     find: 'querySelector(`.test`).classList.remove(`on`),this.sync()',
-    put: 'querySelector(`.test`).classList.remove(`on`),NB.skyShow(this.pg,``),this.sync()',
+    put: 'querySelector(`.test`).classList.remove(`on`),NB.skyShow(this.pg,``),NB.wear.show(this.pg,``),this.sync()',
   },
   {
     area: 'menu',
@@ -451,7 +486,7 @@ const BOOT = [
     area: 'menu',
     why: 'first value of Speed feel',
     find: 'game:{veil:`off`,bike:`harz`,',
-    put: 'game:{veil:`off`,nbRide:!1,nbRdLean:1,nbRdDeep:1,nbRdBlur:1,nbRdLens:1,nbRdShake:1,nbVeil:``,nbSrc:`sc`,nbPhLay:`cover`,nbPhCol:`auto`,nbPhBack:`blur`,nbPhTime:!0,nbSky:`original`,nbSkyN:`original`,nbSkyTurn:0,nbSkyGain:1,speedFeel:1,sfAdv:!1,sfView:1,sfBlur:1,sfEdge:1,sfWind:1,sfShake:1,sfFrom:100,sfFull:300,bike:`harz`,',
+    put: 'game:{veil:`off`,nbRide:!1,nbRdLean:1,nbRdDeep:1,nbRdBlur:1,nbRdLens:1,nbRdShake:1,nbVeil:``,nbSrc:`sc`,nbPhLay:`cover`,nbPhCol:`auto`,nbPhBack:`blur`,nbPhTime:!0,nbSky:`original`,nbSkyN:`original`,nbSkyTurn:0,nbSkyGain:1,nbFit:`original`,nbWCloth:`hoodie`,nbWPat:`stripes`,nbWJ:`black`,nbWJ2:`red`,nbWG:`black`,nbWG2:`red`,nbWT:`original`,nbWJH:`#c21a1a`,nbWJ2H:`#e9e9e6`,nbWGH:`#121316`,nbWG2H:`#c21a1a`,nbWTH:`#17264e`,nbWPic:!1,speedFeel:1,sfAdv:!1,sfView:1,sfBlur:1,sfEdge:1,sfWind:1,sfShake:1,sfFrom:100,sfFull:300,bike:`harz`,',
   },
   {
     area: 'menu',
@@ -474,7 +509,7 @@ const INDEX = [
     area: 'menu',
     why: 'load the mod first',
     find: '<script type="module"',
-    put: '<script src="/nb.js"></script><script src="/ride.js"></script><script src="/phone.js"></script><script src="/music.js"></script><script src="/sky.js"></script><script src="/mp.js"></script><script type="module"',
+    put: '<script src="/nb.js"></script><script src="/ride.js"></script><script src="/phone.js"></script><script src="/music.js"></script><script src="/sky.js"></script><script src="/wear.js"></script><script src="/mp.js"></script><script type="module"',
   },
 ];
 module.exports = { PATCHES, BOOT, INDEX, patch };

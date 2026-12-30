@@ -101,6 +101,7 @@
     // the same, eased over time so a crash or a restart does not snap
     fov(v) {
       NB.skyTick();
+      NB.wear.tick();
       const now = performance.now(),
         dt = Math.min(0.1, (now - NB.fovT) / 1000);
       NB.fovT = now;

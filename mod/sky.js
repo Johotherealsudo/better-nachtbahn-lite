@@ -321,6 +321,7 @@
       d.close();
     }
   };
+  NB.store = store;
   // a full 360 degree panorama is twice as wide as high: its upper half is the sky. A picture of four to one is the sky alone
   async function load(blob) {
     const b = await createImageBitmap(blob);

@@ -33,6 +33,7 @@
         lean: 0,
         flags: 0,
         bike: 'harz',
+        wear: '', // colours of the clothes
         at: -1e9,
         last: 0,
         fresh: true,
@@ -376,6 +377,7 @@
       bikes = G()?.bikes || ['harz'];
     const fresh = bikes.filter(b => b != G()?.bike() && !mp.riders.some(r => r.bike == b));
     mp.riders.push(new Bot(id, pick(NAMES.filter(n => !mp.riders.some(r => r.name == n))), pick(fresh.length ? fresh : bikes)));
+    mp.riders.at(-1).wear = NB.wear?.random() || '';
     roster();
   }
   function dropBot(r) {
@@ -978,6 +980,7 @@
       const was = r.on;
       r.hear(m.r, p.rtt / 2);
       if (typeof m.b == 'string') r.bike = m.b.slice(0, 12);
+      r.wear = NB.wear?.check(m.w) || '';
       if (r.on && !was)
         setTimeout(() => {
           if (r.on && h && !h.fix && hosting() && ![G().X, ...riders()].some(o => o !== r && Math.abs(o.s - r.s) < 600))
@@ -1007,6 +1010,7 @@
           if (r && num(x[1], 0, 5000)) {
             r.hear(x[2], x[1] + p.rtt / 2);
             if (typeof x[3] == 'string') r.bike = x[3].slice(0, 12);
+            r.wear = NB.wear?.check(x[4]) || '';
           }
         }
       if (m.c && G()) takeCars(m.c, p.rtt / 2);
@@ -1180,9 +1184,9 @@
   mp.show = i => {
     const r = mp.on && riding() && mp.riders[i];
     if (!r || !r.on || (mp.watch === r.id && !mp.out())) return null;
-    if (wear[i] != r.bike) {
-      wear[i] = r.bike;
-      G().paint(i, r.bike);
+    if (wear[i] != r.bike + r.wear) {
+      wear[i] = r.bike + r.wear;
+      G().paint(i, r.bike, r.wear);
     }
     return r;
   };
@@ -1227,19 +1231,20 @@
         r2(X.lean),
         (on ? RIDE : 0) | (X.brk > 0.1 ? BRAKE : 0) | (G().mode() == 'crash' ? CRASH : 0),
       ],
-      bike = G().bike();
+      bike = G().bike(),
+      outfit = NB.wear?.code() || '';
     if (mp.host) {
       for (const p of peers.values())
         if (p.id)
           fast(p, {
             r: [
-              [1, 0, mine, bike],
+              [1, 0, mine, bike, outfit],
               ...mp.riders
                 .filter(r => r.id != p.id && r.S !== undefined && t - r.at < 4500)
-                .map(r => [r.id, Math.round(Math.max(0, t - r.at)), [r.S, r.U, r.v, r.vu, r.L, r.flags], r.bike]),
+                .map(r => [r.id, Math.round(Math.max(0, t - r.at)), [r.S, r.U, r.v, r.vu, r.L, r.flags], r.bike, r.wear]),
             ],
           });
-    } else fast(link, { r: mine, b: bike });
+    } else fast(link, { r: mine, b: bike, w: outfit });
     if (mp.host && h && !h.fix && t - carsAt > 80 && awake() && ['ride', 'crash', 'pause', 'menu'].includes(G().mode())) {
       carsAt = t;
       for (const p of peers.values())

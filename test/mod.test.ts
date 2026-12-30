@@ -5,6 +5,7 @@ const { patch, PATCHES } = require('../mod/patches.cjs');
 (globalThis as any).addEventListener ??= () => {};
 await import('../mod/nb.js');
 await import('../mod/ride.js');
+await import('../mod/wear.js');
 const NB = (globalThis as any).NB,
   hosts = require('../mod/hosts.cjs'),
   k = (x: number) => x / 3.6;
@@ -176,6 +177,7 @@ test('name: Better Nachtbahn wherever a player reads it', () => {
     'mod/nb.js',
     'mod/mp.js',
     'mod/sky.js',
+    'mod/wear.js',
     'mod/package.json',
   ])
     for (const l of readFileSync(at + f, 'utf8').split('\n')) if (old.test(l)) expect(l).toContain('$was = ');
@@ -194,6 +196,7 @@ test('English only', () => {
     'patches.cjs',
     'bridge.cjs',
     'sky.js',
+    'wear.js',
     'mp.js',
     'signal.cjs',
   ])
@@ -579,4 +582,30 @@ test('a mod that does not fit still offers its update', async () => {
   expect((again[2] as string[])[1]).toBe('No answer from GitHub.');
   expect((await run([fits], [0, 1], 'broken')).slice(0, 2)).toEqual(['without', 1]);
   expect(((await run([], [1], 'loading', 'broken'))[2] as string[])[0]).toContain('could not be updated');
+});
+test('clothing: outfits travel as nine safe digits and dress only jacket, gloves and trousers', () => {
+  const W = NB.wear,
+    was = NB.G;
+  NB.G = { nbFit: 'original' };
+  expect(W.code()).toBe('');
+  NB.G = { nbFit: 'racing' };
+  expect(W.code()).toMatch(/^[0-9a-f]{9}$/);
+  NB.G = { nbFit: 'own', nbWJ: 'own', nbWJH: '#00ff00', nbWG: 'white', nbWT: 'nonsense' };
+  expect(W.code().slice(0, 3)).toBe('0f0');
+  NB.G = { nbFit: 'own', nbWJ: 'own', nbWJH: 'url(x)' };
+  expect(W.worn().nbWJ).toEqual([0.08, 0.0815, 0.086]);
+  for (const bad of [undefined, 5, '', 'c11', 'zzzzzzzzz', '0123456789', {}]) expect(W.check(bad)).toBe('');
+  // bike, back, helmet, visor, arms, gloves, legs, boots
+  const part = [[0.5, 0.5, 0.5], [0.015, 0.0154, 0.0165], [0.016, 0.019, 0.025], [0.0035, 0.0038, 0.0045], [0.015, 0.0154, 0.0165], [0.013, 0.0132, 0.0138], [0.015, 0.0154, 0.0165], [0.013, 0.0132, 0.0138]],
+    array = new Float32Array(part.flatMap(p => [...p, ...p])),
+    before = [...array],
+    g: any = { attributes: { color: { array, count: 16 } }, userData: {} };
+  W.body(g, 'f000f000f');
+  const red = i => array[i * 6] > 0.9 && array[i * 6 + 1] == 0;
+  expect([0, 1, 2, 3, 4, 5, 6, 7].filter(red)).toEqual([1, 4]);
+  expect([array[5 * 6 + 1], array[6 * 6 + 2]]).toEqual([1, 1]);
+  for (const i of [0, 2, 3, 7]) expect(array[i * 6]).toBe(before[i * 6]);
+  W.body(g, '');
+  expect([...array]).toEqual(before);
+  NB.G = was;
 });
