@@ -371,6 +371,23 @@ const PATCHES = [
     find: 't.ontitle(e=>{',
     put: 't.ontitle(NB.title=e=>{',
   },
+  { area: 'sound', why: 'weather: a channel of its own', find: 'g={engine:a(1,m),wind:a(1,m),', put: 'g={engine:a(1,m),rain:a(1,m),wind:a(1,m),' },
+  { area: 'sound', why: 'weather: drops on the helmet', find: 'de=a(0,g.wind),fe=', put: 'de=a(0,g.rain),fe=' },
+  { area: 'sound', why: 'weather: wet tyres', find: 'me=a(0,g.wind),he=', put: 'me=a(0,g.rain),he=' },
+  { area: 'sound', why: 'weather: rain all around', find: '_e=a(0,g.wind);s(ge,_e)', put: '_e=a(0,g.rain);s(ge,_e)' },
+  { area: 'sound', why: 'weather: its volume', find: 'R(g.wind.gain,t.wind,n),', put: 'R(g.wind.gain,t.wind,n),R(g.rain.gain,t.rain??t.wind,n),' },
+  {
+    area: 'sound',
+    why: 'weather: starts as loud as the wind, which it was part of',
+    find: 'n={master:.8,engine:1,wind:.8,traffic:1,effects:1,mute:!1},r=Object.assign({...n},i(t))',
+    put: 'n={master:.8,engine:1,wind:.8,rain:.8,traffic:1,effects:1,mute:!1},r=(e=>Object.assign({...n},e?.wind!=null&&{rain:e.wind},e))(i(t))',
+  },
+  {
+    area: 'menu',
+    why: 'Weather volume in Settings, Audio',
+    find: '{k:`v.traffic`,t:`range`,',
+    put: '{k:`v.rain`,t:`range`,n:`Weather`,d:()=>`Rain on the helmet and all around, and your tyres on the wet road.`},{k:`v.traffic`,t:`range`,',
+  },
   {
     area: 'menu',
     why: 'SoundCloud volume in Settings, Audio',
