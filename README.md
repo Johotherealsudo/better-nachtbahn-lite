@@ -10,7 +10,7 @@ Since 3.0 it is a normal mod for the game's own mod loader: one ZIP, no installe
 
 You need the full game, from [its own page](https://motatodev.itch.io/nachtbahn). The mod is free.
 
-1. Download **[better-nachtbahn-3.0.1.zip](https://github.com/Johotherealsudo/better-nachtbahn/releases/download/v3.0.1/better-nachtbahn-3.0.1.zip)**. Do not unpack it.
+1. Download **[better-nachtbahn-3.0.2.zip](https://github.com/Johotherealsudo/better-nachtbahn/releases/download/v3.0.2/better-nachtbahn-3.0.2.zip)**. Do not unpack it.
 2. In the game open **Settings, Mods** and drop the ZIP on the page.
 3. Switch the mod on and click **Start modded**.
 
@@ -48,7 +48,7 @@ Gone in 3.0 are SoundCloud, Spotify and online multiplayer. Mods in the game's m
 
 ## The code
 
-Everything is in the folder [better-nachtbahn](better-nachtbahn), as readable text. The ZIP holds exactly these files. [skies.js](better-nachtbahn/skies.js) hangs up the skies, [outfits.js](better-nachtbahn/outfits.js) paints the clothes, and [riders.js](better-nachtbahn/riders.js) drives the computer riders. The sky pictures were made with a shader of my own.
+Everything is in the folder [better-nachtbahn](better-nachtbahn), as readable text. The ZIP holds exactly these files. [skies.js](better-nachtbahn/skies.js) hangs up the skies, [outfits.js](better-nachtbahn/outfits.js) paints the clothes, [riders.js](better-nachtbahn/riders.js) drives the computer riders, and [smooth.js](better-nachtbahn/smooth.js) stops the stutter with VSync off. The sky pictures were made with a shader of my own.
 
 ## Licence
 

@@ -1,6 +1,7 @@
 import { skies, skyNames } from './skies.js'
 import { outfits, outfitNames, patternNames } from './outfits.js'
 import { riders, levelNames } from './riders.js'
+import { smooth } from './smooth.js'
 
 // Better Nachtbahn, by Johotherealsudo. MIT licence.
 // Power, grip, traffic and score stay exactly as the game has them.
@@ -138,4 +139,5 @@ export default function (game, mod) {
   skies(game, set)
   outfits(game, mod, set)
   riders(game, set)
+  smooth(game, mod)
 }
