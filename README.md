@@ -1,6 +1,6 @@
 # Better Nachtbahn
 
-An unofficial mod for [NACHTBAHN](https://motatodev.itch.io/nachtbahn) by MotatoDev, made for version 1.6.0 on Windows. It makes speed feel fast, brings SoundCloud and Spotify onto the phone on your handlebar and lets you ride online with up to 3 friends.
+An unofficial mod for [NACHTBAHN](https://motatodev.itch.io/nachtbahn) by MotatoDev, made for version 1.6.1 on Windows. It makes speed feel fast, brings SoundCloud and Spotify onto the phone on your handlebar and lets you ride online with up to 3 friends.
 
 ![Riding with a song on the phone](docs/ride.jpg)
 

@@ -366,8 +366,11 @@ test('the hello between two PCs is readable only with the code', () => {
 test('the sound comes back after the bike is moved', () => {
   const p = PATCHES.map((x: any) => JSON.stringify(x)).find(x => x.includes('warp:')) as string;
   const w = p.slice(p.indexOf('warp:'));
-  expect(w.indexOf('oJ()')).toBeGreaterThan(0);
-  expect(w.indexOf('Tq.do(`open`,1')).toBeGreaterThan(w.indexOf('oJ()'));
+  // the short names change with every version of the game, so only their places count
+  const off = w.search(/\{[\w$]+\(\),Object\.assign\(X/),
+    on = w.search(/[\w$]+\.do\(`open`,1/);
+  expect(off).toBeGreaterThan(0);
+  expect(on).toBeGreaterThan(off);
 });
 test('a computer rider overtakes, never drives through a car and keeps to the bends', () => {
   for (const lv of Object.values(mp.LEVEL) as any[])
@@ -529,7 +532,7 @@ test("hidden speed: one choice, older settings carried over, the bend is the pic
 test('a new sky makes the light on cars again, and nothing keeps the pink of the first one', () => {
   const { PATCHES } = require('../mod/patches.cjs'),
     put = (s: string) => PATCHES.find((p: any) => p.find.includes(s)).put;
-  const light = put('new S_(e).fromScene');
+  const light = PATCHES.find((p: any) => /new [\w$]+\(e\)\.fromScene/.test(p.find)).put;
   expect(light).toContain('NB.skyLight=');
   expect(light).toContain('_allocateTarget=()=>nbT');
   expect(light.startsWith('return')).toBe(false);
