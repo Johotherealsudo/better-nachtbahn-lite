@@ -1,6 +1,6 @@
 # Better Nachtbahn
 
-An unofficial mod for [NACHTBAHN](https://motatodev.itch.io/nachtbahn) by MotatoDev, made for version 1.7.0. Speed feels fast, the camera leans along, there are new skies and outfits, and you can race against computer riders.
+An unofficial mod for [NACHTBAHN](https://motatodev.itch.io/nachtbahn) by MotatoDev, made for version 1.7.0 and tested with 1.7.1. Speed feels fast, the camera leans along, there are new skies and outfits, and you can race against computer riders.
 
 Since 3.0 it is a normal mod for the game's own mod loader: one ZIP, no installer, no changed game files.
 
