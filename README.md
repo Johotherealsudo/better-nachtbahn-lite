@@ -81,7 +81,9 @@ The installer puts the folder `mod` into the game as `resources\app`, renames th
 
 SoundCloud's website runs in its own sandbox, unseen behind the music page. The mod reads its lists and what is playing, presses its buttons and scales its volume, see [site.cjs](mod/site.cjs). It uses no key and no login of its own and never sees your password. For Spotify the mod asks Windows what is playing, through the same media controls as on the lock screen, see [spotify.ps1](mod/spotify.ps1). It never talks to Spotify's servers. When SoundCloud changes its website a list may stay empty until the mod is updated; **SoundCloud website** on the page always opens the original.
 
-Work on it: `bun install`, `bun test`. `bun adblock.ts --fetch` renews the ad lists. To try it, run `install.ps1` from your copy.
+The ad blocker is a few lines of code, see [ads.cjs](mod/ads.cjs), and a list of addresses, see [ads.txt](mod/ads.txt). Every file of the mod is readable text, nothing is compiled.
+
+Work on it: `bun test`. `bun adblock.ts --fetch` renews the ad list. To try it, run `install.ps1` from your copy.
 
 ## Licence
 

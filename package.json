@@ -1,5 +1,3 @@
 {
-  "dependencies": {
-    "@ghostery/adblocker": "2.20.3"
-  }
+  "private": true
 }
