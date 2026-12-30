@@ -15,6 +15,7 @@
         k = clamp(k + (rd.on() ? dt : -dt) / 0.45, 0, 1);
         rd.maxV.value = 0.13 + 0.17 * s() * val('nbRdBlur');
         rd.lens.value = s() * val('nbRdLens');
+        rd.arm.value = NB.mp?.game?.mode() == 'crash' ? 0 : 0.5 * s();
       },
       fov: () => 7 * s() * val('nbRdLens'),
       up: () => 0.13 * s(),
@@ -43,6 +44,7 @@
           (1 + (Math.max(1, (1 + 0.045 * c) / m) - 1) * Math.min(o, 1))
         );
       },
+      arm: { value: 0 }, // metres added to the upper arm: this camera sits behind the rider's eyes and would see the open end of the sleeve
       maxV: { value: 0.13 },
       lens: { value: 0 },
       // the engine: quick and small, stronger with speed; faster than the pictures follow, so every picture sits a little differently

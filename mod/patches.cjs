@@ -148,6 +148,31 @@ const PATCHES = [
     find: 'gS=e=>dS.look*(1-e.head)',
     put: 'gS=e=>dS.look*(1-e.head)+NB.rd.look()',
   },
+  {
+    area: 'view',
+    why: 'ride cam: the upper arm reaches back past the camera, its open end is never seen',
+    find: 'uniform float uT,uCuff,uSoft;varying vec4 vCl;',
+    put: 'uniform float uT,uCuff,uSoft,nbArm;varying vec4 vCl;',
+  },
+  {
+    area: 'view',
+    why: 'ride cam: longer upper arm, from below the elbow on',
+    find: 'if(s>sB)C+=T*((s-sB)/(L2-LA*.5+OV)*(L2-cu+OV));',
+    put: 'float nbS=nbArm*pow(clamp((s-sB)/(L2-LA*.5+OV),0.,1.),2.);if(s>sB)C+=T*((s-sB)/(L2-LA*.5+OV)*(L2-cu+OV)+nbS);',
+  },
+  {
+    area: 'view',
+    why: 'ride cam: the cloth is not stretched with the arm',
+    find: 'vCl=vec4(position.x,s*1.6,p.w,',
+    put: 'vCl=vec4(position.x,(s+nbS)*1.6,p.w,',
+  },
+  { area: 'view', why: 'ride cam: arm length, value', find: 'uSoft:{value:1}};for(let a of[0,1]){', put: 'uSoft:{value:1},nbArm:NB.rd.arm};for(let a of[0,1]){' },
+  {
+    area: 'view',
+    why: 'ride cam: draw the whole sleeve',
+    find: 'if(!o)continue;let s=o.length;if(!n){',
+    put: 'if(!o)continue;let s=o.length;if(!n&&!NB.rd.arm.value){',
+  },
   { area: 'view', why: 'ride cam: the camera leans along', find: '-n*.055+t*X.wob', put: '-n*(.055+t*NB.rd.lean())+t*X.wob' },
   {
     area: 'view',
