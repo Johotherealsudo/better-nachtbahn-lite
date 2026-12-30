@@ -357,6 +357,17 @@ function change() {
 const info = JSON.parse(fs.readFileSync(path.join(GAME, 'package.json'), 'utf8'));
 app.setVersion(info.version);
 app.setAppPath(GAME);
+// the update button: get, look (asked by the player), quiet (once per start) and go
+const up = require('./update.cjs')({
+  app,
+  net,
+  now: require('./package.json').version,
+  game: info.version,
+  tell: x => {
+    for (const w of BrowserWindow.getAllWindows())
+      if (w.webContents.getURL().startsWith('app://game/index.html')) w.webContents.send('nb:up', x);
+  },
+});
 try {
   change();
   const handle = protocol.handle.bind(protocol);
@@ -382,17 +393,6 @@ try {
             return new Response(text, { headers });
           },
     );
-  // the update button: get, look (asked by the player), quiet (once per start) and go
-  const up = require('./update.cjs')({
-    app,
-    net,
-    now: require('./package.json').version,
-    game: info.version,
-    tell: x => {
-      for (const w of BrowserWindow.getAllWindows())
-        if (w.webContents.getURL().startsWith('app://game/index.html')) w.webContents.send('nb:up', x);
-    },
-  });
   ipcMain.handle('nb:up', (e, d) =>
     !isGame(e) ? null : d == 'look' ? up.look(true) : d == 'quiet' ? up.look(false) : d == 'go' ? up.go() : up.get(),
   );
@@ -401,15 +401,14 @@ try {
     .then(() => session.defaultSession.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'bridge.cjs') }));
 } catch (e) {
   served.clear();
-  app
-    .whenReady()
-    .then(() =>
-      dialog.showMessageBox({
-        type: 'info',
-        title: 'Better Nachtbahn',
-        message: 'The mod does not fit this version of NACHTBAHN.',
-        detail: `The game starts without it. Look for a newer version of the mod.\n\n${e.message}`,
-      }),
-    );
+  // the game's window, as soon as it can be seen
+  const host = async () => {
+    for (let i = 0; i < 100; i++) {
+      const w = BrowserWindow.getAllWindows().find(w => w.isVisible() && w.webContents.getURL().startsWith('app://game/index.html'));
+      if (w) return w;
+      await new Promise(r => setTimeout(r, 300));
+    }
+  };
+  app.whenReady().then(() => require('./misfit.cjs')({ dialog, up, game: info.version, why: e.message, host }));
 }
 require(path.join(GAME, info.main));

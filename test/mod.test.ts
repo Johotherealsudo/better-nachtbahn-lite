@@ -557,3 +557,26 @@ test('every file of the mod is readable text', () => {
     }
   }
 });
+
+test('a mod that does not fit still offers its update', async () => {
+  const misfit = require('../mod/misfit.cjs');
+  const run = async (states: any[], clicks: number[], go = 'loading', first = 'idle') => {
+    const said: string[] = [];
+    let went = 0;
+    const up = { get: () => ({ state: first }), look: async () => states.shift(), go: async () => (went++, { state: go }) },
+      dialog = { showMessageBox: async (w: any, x: any) => (expect(w).toBe('window'), said.push(x.message), { response: clicks.shift() ?? x.cancelId }) };
+    return [await misfit({ dialog, up, game: '1.7.0', why: 'x', host: async () => 'window' }), went, said];
+  };
+  const fits = { state: 'found', next: '3.0.0', needs: '1.7.0' };
+  expect((await run([fits], [0])).slice(0, 2)).toEqual(['updating', 1]);
+  expect((await run([], [1])).slice(0, 2)).toEqual(['without', 0]);
+  // newer, but made for the game before: it would not fit either, so nothing is installed
+  expect((await run([{ ...fits, needs: '1.6.1' }], [0, 0])).slice(0, 2)).toEqual(['none yet', 0]);
+  expect((await run([{ state: 'none' }], [0, 0])).slice(0, 2)).toEqual(['none yet', 0]);
+  expect((await run([{ state: 'game', needs: '1.8.0' }], [0, 0])).slice(0, 2)).toEqual(['game first', 0]);
+  const again = await run([{ state: 'failed' }, fits], [0, 0]);
+  expect(again.slice(0, 2)).toEqual(['updating', 1]);
+  expect((again[2] as string[])[1]).toBe('No answer from GitHub.');
+  expect((await run([fits], [0, 1], 'broken')).slice(0, 2)).toEqual(['without', 1]);
+  expect(((await run([], [1], 'loading', 'broken'))[2] as string[])[0]).toContain('could not be updated');
+});

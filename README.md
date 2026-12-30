@@ -71,7 +71,7 @@ There is no game server. The host's PC runs the ride and the others connect stra
 ## Good to know
 
 - **Update the mod**: Settings, Game, Better Nachtbahn. If there is a newer version, the button is in the main menu too. The game closes, the installer runs, and the game opens again. The mod looks once per start, unless **Look for updates** is off.
-- After a game update the mod is gone. Run the install command again. If the mod does not fit the new version, the game says so and starts without it.
+- After a game update the mod is gone. Run the install command again. If the mod does not fit the new version yet, the game says so and starts without it. That window has a button that installs a version that fits as soon as there is one.
 - The game somewhere else? `$env:NACHTBAHN_PATH = 'D:\Games\NACHTBAHN'`, then the install command.
 - Look at [install.ps1](install.ps1) before you run it, as with every script from the internet.
 
