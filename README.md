@@ -10,7 +10,7 @@ Since 3.0 it is a normal mod for the game's own mod loader: one ZIP, no installe
 
 You need the full game, from [its own page](https://motatodev.itch.io/nachtbahn). The mod is free.
 
-1. Download **[better-nachtbahn-3.0.zip](https://github.com/Johotherealsudo/better-nachtbahn/releases/download/v3.0/better-nachtbahn-3.0.zip)**. Do not unpack it.
+1. Download **[better-nachtbahn-3.0.1.zip](https://github.com/Johotherealsudo/better-nachtbahn/releases/download/v3.0.1/better-nachtbahn-3.0.1.zip)**. Do not unpack it.
 2. In the game open **Settings, Mods** and drop the ZIP on the page.
 3. Switch the mod on and click **Start modded**.
 
@@ -36,7 +36,7 @@ While riding, **G** opens the mod menu with all settings. To remove the mod, swi
 
 ## You had version 2 before?
 
-Remove it first: Start menu, **Uninstall Better Nachtbahn**. Then install 3.0 as above.
+Remove it first: Start menu, **Uninstall Better Nachtbahn**. Then install the new one as above.
 
 Gone in 3.0 are SoundCloud, Spotify and online multiplayer. Mods in the game's mod loader have no internet, and that is a good rule. The code of the old version for NACHTBAHN 1.6.1 is still [in the history](https://github.com/Johotherealsudo/better-nachtbahn/tree/61dabaf), without support.
 

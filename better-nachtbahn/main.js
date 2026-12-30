@@ -88,9 +88,10 @@ export default function (game, mod) {
 
   // ---- the blur: the game smears the picture along the way the bike has moved, here it is told a longer way
   const longer = new game.three.Vector3()
-  game.change('post.Post#render', old => function (scene, camera, turned, moved, ...rest) {
+  // On the one object that draws, not on its class: the game itself sits on the class and would report two mods in conflict.
+  game.change('main.post.render', () => function (scene, camera, turned, moved, ...rest) {
     if (feel > 0.001) moved = longer.copy(moved).multiplyScalar(1 + 1.1 * feel * set.blur / 100)
-    return old.call(this, scene, camera, turned, moved, ...rest)
+    return Object.getPrototypeOf(this).render.call(this, scene, camera, turned, moved, ...rest)
   })
 
   // ---- the wind: up to two and a half times as loud
