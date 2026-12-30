@@ -350,7 +350,7 @@ function change() {
   ].map(([f, list]) => ['/' + f, patch(fs.readFileSync(path.join(dist, f), 'utf8'), list)]);
   for (const [f, text] of out) served.set(f, text);
   served.set('/', served.get('/index.html'));
-  for (const f of ['nb.js', 'ride.js', 'phone.js', 'music.js', 'sky.js', 'wear.js', 'mp.js'])
+  for (const f of ['nb.js', 'ride.js', 'phone.js', 'music.js', 'sky.js', 'wear.js', 'green.js', 'mp.js'])
     served.set('/' + f, fs.readFileSync(path.join(__dirname, f), 'utf8'));
   served.set('/nb.js', served.get('/nb.js') + `;NB.version=${JSON.stringify(require('./package.json').version)};`);
 }

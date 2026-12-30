@@ -6,6 +6,7 @@ const { patch, PATCHES } = require('../mod/patches.cjs');
 await import('../mod/nb.js');
 await import('../mod/ride.js');
 await import('../mod/wear.js');
+await import('../mod/green.js');
 const NB = (globalThis as any).NB,
   hosts = require('../mod/hosts.cjs'),
   k = (x: number) => x / 3.6;
@@ -178,6 +179,7 @@ test('name: Better Nachtbahn wherever a player reads it', () => {
     'mod/mp.js',
     'mod/sky.js',
     'mod/wear.js',
+    'mod/green.js',
     'mod/package.json',
   ])
     for (const l of readFileSync(at + f, 'utf8').split('\n')) if (old.test(l)) expect(l).toContain('$was = ');
@@ -197,6 +199,7 @@ test('English only', () => {
     'bridge.cjs',
     'sky.js',
     'wear.js',
+    'green.js',
     'mp.js',
     'signal.cjs',
   ])

@@ -389,6 +389,30 @@ const PATCHES = [
     put: '{k:`v.rain`,t:`range`,n:`Weather`,d:()=>`Rain on the helmet and all around, and your tyres on the wet road.`},{k:`v.traffic`,t:`range`,',
   },
   {
+    area: 'view',
+    why: 'More plants: the game plants more of its own trees, bushes and grass',
+    find: 'let[n,r]=e.scenery[t.scenery],i=n+`/`+r;',
+    put: 'let[n,r]=e.scenery[t.scenery];r*=NB.green.thick();let i=n+`/`+r;',
+  },
+  {
+    area: 'view',
+    why: 'More plants: open places get trees, bushes and grass too',
+    find: 'a==2&&o(1,3)<.6&&c(t+o(1,1)*50,S+16+o(1,2)*30,',
+    put: 'NB.green.plant(t,{tree:c,bush:l,tuft:p,dice:o,edge:J}),a==2&&o(1,3)<.6&&c(t+o(1,1)*50,S+16+o(1,2)*30,',
+  },
+  {
+    area: 'menu',
+    why: 'More plants in Settings, Graphics',
+    find: '{k:`tex`,t:`pick`,n:`Texture quality`,',
+    put: '{k:`nbGreen`,t:`pick`,n:`Foliage`,o:()=>[[`original`,`Original`],[`more`,`More`],[`dense`,`Dense`],[`jungle`,`Jungle`]],d:e=>({original:`Trees, bushes and grass as the game plants them.`,more:`More trees, bushes and grass beside the road.`,dense:`Thick forest and tall grass. Costs some frames per second.`,jungle:`As much as it can take. For strong graphics cards.`})[e]},{k:`tex`,t:`pick`,n:`Texture quality`,',
+  },
+  {
+    area: 'menu',
+    why: 'Reset to default on the Graphics page resets Foliage',
+    find: 'for(let e of[`look`,`grain`])a[e]=m.graphics[e];',
+    put: 'for(let e of[`look`,`grain`])a[e]=m.graphics[e];a.nbGreen!=`original`&&(a.nbGreen=`original`,this.onChange(`nbGreen`));',
+  },
+  {
     area: 'menu',
     why: 'SoundCloud volume in Settings, Audio',
     find: '{k:`v.mute`,t:`flag`,',
@@ -511,7 +535,7 @@ const BOOT = [
     find: 'controls:{gearbox:`auto`,',
     put: 'controls:{nbNext:5,nbPrev:4,nbPlay:3,gearbox:`auto`,',
   },
-  { area: 'menu', why: 'first SoundCloud volume', find: 'told:!1,rode:!1,', put: 'told:!1,nbVol:1,rode:!1,' },
+  { area: 'menu', why: 'first SoundCloud volume and Foliage', find: 'told:!1,rode:!1,', put: 'told:!1,nbVol:1,nbGreen:`original`,rode:!1,' },
 ];
 function patch(src, list = PATCHES) {
   for (const p of list) {
@@ -526,7 +550,7 @@ const INDEX = [
     area: 'menu',
     why: 'load the mod first',
     find: '<script type="module"',
-    put: '<script src="/nb.js"></script><script src="/ride.js"></script><script src="/phone.js"></script><script src="/music.js"></script><script src="/sky.js"></script><script src="/wear.js"></script><script src="/mp.js"></script><script type="module"',
+    put: '<script src="/nb.js"></script><script src="/ride.js"></script><script src="/phone.js"></script><script src="/music.js"></script><script src="/sky.js"></script><script src="/wear.js"></script><script src="/green.js"></script><script src="/mp.js"></script><script type="module"',
   },
 ];
 module.exports = { PATCHES, BOOT, INDEX, patch };

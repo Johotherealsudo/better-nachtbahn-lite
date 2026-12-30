@@ -26,6 +26,7 @@ One click: Start menu, **Uninstall Better Nachtbahn**. It is also in the Windows
 - **Speed feel, advanced**: one slider for every effect, and the speeds where they start and are full.
 - **Ride cam** (Settings, Game, or **F7** while riding): a small wide camera on the tank. The bike leans deep in the picture and the camera goes with it, cars and trees smear, the speedometer is a blur, the lens bends and the engine shakes. Every part has its own slider. The bike rides as before.
 - **Colour looks** (Settings, Game, Colour): seven more, from Grey day and Golden hour to Old film and Black and white.
+- **Foliage** (Settings, Graphics): more trees, bushes and grass beside the road, in three steps up to Jungle.
 - **Weather volume** (Settings, Audio): a slider of its own for the rain and your wet tyres, apart from the wind.
 - **Clothing** (Settings, Game, Clothing): six ready outfits, or your own mix: hoodie or leather, five patterns, any colour for jacket, gloves and trousers, and your own picture on the sleeves. A preview shows it beside the settings. Friends in multiplayer see the colours of your outfit, computer riders wear outfits too.
 - **Dusk sky and Night sky** (Settings, Game, Colour): eight skies from Golden hour to Milky Way, or your own 360° panorama. Light, haze and reflections follow the sky. It can be turned and made brighter or darker. By night every sky is dimmed to the dark. A preview beside the settings shows every sky as you choose.
