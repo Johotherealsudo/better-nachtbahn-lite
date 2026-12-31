@@ -88,4 +88,5 @@ export function song(game, set) {
     else if (code === set.songPrev) plus.press('prev')
     else if (code === set.songPlay) plus.press('play')
   })
+  return { tint: NB.tint }
 }

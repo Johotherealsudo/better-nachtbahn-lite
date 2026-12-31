@@ -8,6 +8,7 @@ import { presets, presetNames } from './presets.js'
 import { replay } from './replay.js'
 import { song, songSettings } from './song.js'
 import { friends, friendSettings } from './friends.js'
+import { words, wordSettings } from './words.js'
 
 // Better Nachtbahn Lite, by Johotherealsudo. MIT licence.
 // Power, grip, traffic and score stay exactly as the game has them.
@@ -58,6 +59,7 @@ export default function (game, mod) {
     level: { name: 'How strong they are', choice: levelNames, value: 'Normal' },
     distance: { name: 'Length of a race', slider: [2, 20, 1], value: 5, unit: 'km' },
     ...songSettings,
+    ...wordSettings,
     ...friendSettings
   })
 
@@ -135,6 +137,7 @@ export default function (game, mod) {
     const more = outside ? 0 : 1.1 * feel * set.blur / 100 + 1.5 * ride * set.rideBlur / 100 * Math.min(1, game.bike.speed / 40)
     if (more > 0.001) moved = longer.copy(moved).multiplyScalar(1 + more)
     if (set.light !== 'Original') lit.begin(camera, rest[2])
+    if (sung) sung.begin(camera)
     return Object.getPrototypeOf(this).render.call(this, scene, camera, turned, moved, ...rest)
   })
 
@@ -186,6 +189,7 @@ export default function (game, mod) {
   const film_ = replay(game, mod, set, riders(game, set))
   presets(game, mod, set)
   smooth(game, mod)
-  song(game, set)
+  const played = song(game, set)
+  const sung = words(game, set, film_, () => played.tint())
   friends(game, set)
 }
