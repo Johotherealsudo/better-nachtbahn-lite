@@ -2,6 +2,8 @@ import { skies, skyNames } from './skies.js'
 import { outfits, outfitNames, patternNames } from './outfits.js'
 import { riders, levelNames } from './riders.js'
 import { smooth } from './smooth.js'
+import { song, songSettings } from './song.js'
+import { friends, friendSettings } from './friends.js'
 
 // Better Nachtbahn, by Johotherealsudo. MIT licence.
 // Power, grip, traffic and score stay exactly as the game has them.
@@ -41,7 +43,9 @@ export default function (game, mod) {
     glove2: { name: 'Own gloves, fingers', color: '#f2c511' },
     riders: { name: 'Computer riders', slider: [0, 3, 1], value: 0, about: 'They ride with you in a free ride. For a race press G, tab Modes.' },
     level: { name: 'How strong they are', choice: levelNames, value: 'Normal' },
-    distance: { name: 'Length of a race', slider: [2, 20, 1], value: 5, unit: 'km' }
+    distance: { name: 'Length of a race', slider: [2, 20, 1], value: 5, unit: 'km' },
+    ...songSettings,
+    ...friendSettings
   })
 
   // ---- how fast it feels: 0 up to 100 km/h, 1 from 300 km/h on, soft at both ends, times the slider
@@ -140,4 +144,6 @@ export default function (game, mod) {
   outfits(game, mod, set)
   riders(game, set)
   smooth(game, mod)
+  song(game, set)
+  friends(game, set)
 }
