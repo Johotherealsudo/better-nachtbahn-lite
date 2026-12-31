@@ -16,6 +16,8 @@ You need the full game, from [its own page](https://motatodev.itch.io/nachtbahn)
 2. In the game open **Settings, Mods** and drop the ZIP on the page.
 3. Switch the mod on and click **Start modded**.
 
+**Something does not work, or not sure which mod you need?** See the [help page](https://github.com/Johotherealsudo/better-nachtbahn/blob/main/HELP.md).
+
 While riding, **G** opens the mod menu with all settings. To remove the mod, switch it off or click **Remove** under Settings, Mods.
 
 **You had 3.3 or older?** The game knows a mod by its name, so it puts Lite next to the old Better Nachtbahn. Remove the old one there, or every effect counts twice. Your settings of the mod start anew.
