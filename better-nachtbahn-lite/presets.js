@@ -1,6 +1,7 @@
 // Presets: one choice sets light, camera, sky, plants, blur, speed feel and ride cam together. Clothes, riders, sound and keys stay
 // as they are. Changing one of the values by hand leads to "My own", which is remembered while another preset is tried.
 export { presets, presetNames }
+import { codes } from './codes.js'
 
 const BASE = {
   light: 'Original', camera: 'Off', sky: 'Original', nightSky: 'Original', plants: 100, look: 'Original', corners: 0,
@@ -32,8 +33,15 @@ function presets(game, mod, set) {
   }
   let last = set.preset
   let own = kept()
+  // a code from a friend: one of the presets if it is the same, or else My own
+  const look = codes(game, set, x => {
+    put(x)
+    last = set.preset = Object.keys(PRESETS).find(name => same(x, values(name))) || OWN
+    return last
+  })
   // also in the menus, where the presets are chosen: game.every would wait there until the ride goes on
   game.on('before', () => {
+    look()
     const x = now()
     if (set.preset !== last) {
       // chosen in the menu

@@ -12,7 +12,7 @@ It is a normal mod for the game's own mod loader: one ZIP, no installer, no chan
 
 You need the full game, from [its own page](https://motatodev.itch.io/nachtbahn). The mod is free.
 
-1. Download **[better-nachtbahn-lite-3.4.1.zip](https://github.com/Johotherealsudo/better-nachtbahn-lite/releases/download/v3.4.1/better-nachtbahn-lite-3.4.1.zip)**. Do not unpack it.
+1. Download **[better-nachtbahn-lite-3.4.2.zip](https://github.com/Johotherealsudo/better-nachtbahn-lite/releases/download/v3.4.2/better-nachtbahn-lite-3.4.2.zip)**. Do not unpack it.
 2. In the game open **Settings, Mods** and drop the ZIP on the page.
 3. Switch the mod on and click **Start modded**.
 
@@ -24,6 +24,7 @@ While riding, **G** opens the mod menu with all settings. To remove the mod, swi
 
 - **Speed feel**: wider view, more blur, louder wind and a trembling view at high speed. One slider for everything and one for each effect. The bike itself is no faster.
 - **Presets**: one choice sets light, camera, sky, trees and speed together, from Original game to Cinema film and Full speed. What you change yourself is kept as My own.
+- **Preset codes**: press G, tab **Codes**, to send your preset to a friend as a text or to use one. Codes of the big Better Nachtbahn work too, and the other way round.
 - **Real light**: sun, long shadows and a road that mirrors, in two strengths. Off at first, because it costs frames per second.
 - **Cameras**: the ride looks as if it was filmed with an action camera, a body camera, a film camera or a phone.
 - **Replay**: press **Z** while riding or in the pause menu. The last two minutes of a free ride play again from seven cameras, with slow motion at close passes and falls.

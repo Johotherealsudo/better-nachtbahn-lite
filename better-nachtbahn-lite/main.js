@@ -30,7 +30,7 @@ export default function (game, mod) {
   const share = about => ({ slider: [0, 200, 10], value: 100, unit: '%', about })
   const set = mod.settings({
     ...doorSettings,
-    preset: { name: 'Preset', choice: presetNames, value: 'Better Nachtbahn', about: 'Sets light, camera, sky, trees and speed together. Change one yourself and it becomes My own.' },
+    preset: { name: 'Preset', choice: presetNames, value: 'Better Nachtbahn', about: 'Sets light, camera, sky, trees and speed together. Change one yourself and it becomes My own. To share it: tab Codes.' },
     light: { name: 'Real light', choice: lightNames, value: 'Original', about: 'Sun, long shadows and a road that mirrors. Costs frames per second.' },
     camera: { name: 'Camera', choice: cameraNames, value: 'Off', about: 'What the ride looks as if it was filmed with.' },
     feel: { name: 'Speed feel', slider: [0, 150, 5], value: 100, unit: '%', about: 'All of the next four together. It starts at 100 km/h and is full at 300.' },
