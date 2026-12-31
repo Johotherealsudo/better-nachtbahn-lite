@@ -9,6 +9,7 @@ import { replay } from './replay.js'
 import { song, songSettings } from './song.js'
 import { friends, friendSettings } from './friends.js'
 import { words, wordSettings } from './words.js'
+import { door, doorSettings } from './door.js'
 
 // Better Nachtbahn Lite, by Johotherealsudo. MIT licence.
 // Power, grip, traffic and score stay exactly as the game has them.
@@ -28,6 +29,7 @@ export default function (game, mod) {
 
   const share = about => ({ slider: [0, 200, 10], value: 100, unit: '%', about })
   const set = mod.settings({
+    ...doorSettings,
     preset: { name: 'Preset', choice: presetNames, value: 'Better Nachtbahn', about: 'Sets light, camera, sky, trees and speed together. Change one yourself and it becomes My own.' },
     light: { name: 'Real light', choice: lightNames, value: 'Original', about: 'Sun, long shadows and a road that mirrors. Costs frames per second.' },
     camera: { name: 'Camera', choice: cameraNames, value: 'Off', about: 'What the ride looks as if it was filmed with.' },
@@ -189,6 +191,7 @@ export default function (game, mod) {
   const film_ = replay(game, mod, set, riders(game, set))
   presets(game, mod, set)
   smooth(game, mod)
+  door(game, mod, set)
   const played = song(game, set)
   const sung = words(game, set, film_, () => played.tint())
   friends(game, set)

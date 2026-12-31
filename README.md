@@ -12,7 +12,7 @@ It is a normal mod for the game's own mod loader: one ZIP, no installer, no chan
 
 You need the full game, from [its own page](https://motatodev.itch.io/nachtbahn). The mod is free.
 
-1. Download **[better-nachtbahn-lite-3.4.zip](https://github.com/Johotherealsudo/better-nachtbahn-lite/releases/download/v3.4/better-nachtbahn-lite-3.4.zip)**. Do not unpack it.
+1. Download **[better-nachtbahn-lite-3.4.1.zip](https://github.com/Johotherealsudo/better-nachtbahn-lite/releases/download/v3.4.1/better-nachtbahn-lite-3.4.1.zip)**. Do not unpack it.
 2. In the game open **Settings, Mods** and drop the ZIP on the page.
 3. Switch the mod on and click **Start modded**.
 
@@ -47,7 +47,7 @@ While riding, **G** opens the mod menu with all settings. To remove the mod, swi
 
 ## With music and friends: Better Nachtbahn
 
-Mods in the game's mod loader have no internet, and that is a good rule. If you want SoundCloud, Spotify and rides with friends, there is the big mod with an installer: [Better Nachtbahn](https://github.com/Johotherealsudo/better-nachtbahn). It works together with this one. Press **F8** in the modded game for music and friends; the song shows on your phone and your friends on the road.
+Mods in the game's mod loader have no internet, and that is a good rule. If you want SoundCloud, Spotify and rides with friends, there is the big mod with an installer: [Better Nachtbahn](https://github.com/Johotherealsudo/better-nachtbahn). It works together with this one. Choose **Music, friends, lyrics** in the menu of the modded game, or press **F8** (you can set another key in the mod menu); the song shows on your phone and your friends on the road.
 
 ## You had version 2 before?
 
