@@ -1,8 +1,10 @@
-# Better Nachtbahn
+# Better Nachtbahn Lite
 
 An unofficial mod for [NACHTBAHN](https://motatodev.itch.io/nachtbahn) by MotatoDev, made for version 1.7.1. Speed feels fast, the camera leans along, there are new skies and outfits, and you can race against computer riders.
 
-Since 3.0 it is a normal mod for the game's own mod loader: one ZIP, no installer, no changed game files.
+**New name since 31 December 2026:** this mod was called Better Nachtbahn. That is now the name of [the big mod](https://github.com/Johotherealsudo/better-nachtbahn) with music and friends, before called Plus.
+
+It is a normal mod for the game's own mod loader: one ZIP, no installer, no changed game files.
 
 ![Golden hour with the Racing outfit](docs/golden.jpg)
 
@@ -10,11 +12,13 @@ Since 3.0 it is a normal mod for the game's own mod loader: one ZIP, no installe
 
 You need the full game, from [its own page](https://motatodev.itch.io/nachtbahn). The mod is free.
 
-1. Download **[better-nachtbahn-3.3.zip](https://github.com/Johotherealsudo/better-nachtbahn/releases/download/v3.3/better-nachtbahn-3.3.zip)**. Do not unpack it.
+1. Download **[better-nachtbahn-lite-3.3.1.zip](https://github.com/Johotherealsudo/better-nachtbahn-lite/releases/download/v3.3.1/better-nachtbahn-lite-3.3.1.zip)**. Do not unpack it.
 2. In the game open **Settings, Mods** and drop the ZIP on the page.
 3. Switch the mod on and click **Start modded**.
 
 While riding, **G** opens the mod menu with all settings. To remove the mod, switch it off or click **Remove** under Settings, Mods.
+
+**You had 3.3 or older?** The game knows a mod by its name, so it puts Lite next to the old Better Nachtbahn. Remove the old one there, or every effect counts twice. Your settings of the mod start anew.
 
 ## What you get
 
@@ -40,15 +44,15 @@ While riding, **G** opens the mod menu with all settings. To remove the mod, swi
 
 ![Milky Way by night](docs/night.jpg)
 
-## With music and friends: Plus
+## With music and friends: Better Nachtbahn
 
-Mods in the game's mod loader have no internet, and that is a good rule. If you want SoundCloud, Spotify and rides with friends, there is a second mod with an installer: [Better Nachtbahn Plus](https://github.com/Johotherealsudo/better-nachtbahn-plus). It works together with this one. Press **F8** in the modded game for music and friends; the song shows on your phone and your friends on the road.
+Mods in the game's mod loader have no internet, and that is a good rule. If you want SoundCloud, Spotify and rides with friends, there is the big mod with an installer: [Better Nachtbahn](https://github.com/Johotherealsudo/better-nachtbahn). It works together with this one. Press **F8** in the modded game for music and friends; the song shows on your phone and your friends on the road.
 
 ## You had version 2 before?
 
-Remove it first: Start menu, **Uninstall Better Nachtbahn**. Then install the new one as above.
+Version 2 had an installer and lives on in the big [Better Nachtbahn](https://github.com/Johotherealsudo/better-nachtbahn), with SoundCloud, Spotify and online multiplayer. Its install command replaces version 2. If you only want Lite, remove version 2 first: Start menu, **Uninstall Better Nachtbahn**.
 
-SoundCloud, Spotify and online multiplayer moved to Better Nachtbahn Plus, see above. The code of the old version for NACHTBAHN 1.6.1 is still [in the history](https://github.com/Johotherealsudo/better-nachtbahn/tree/61dabaf), without support.
+The code of the old version for NACHTBAHN 1.6.1 is still [in the history](https://github.com/Johotherealsudo/better-nachtbahn-lite/tree/61dabaf), without support.
 
 ## Good to know
 
@@ -58,7 +62,7 @@ SoundCloud, Spotify and online multiplayer moved to Better Nachtbahn Plus, see a
 
 ## The code
 
-Everything is in the folder [better-nachtbahn](better-nachtbahn), as readable text. The ZIP holds exactly these files. [skies.js](better-nachtbahn/skies.js) hangs up the skies, [outfits.js](better-nachtbahn/outfits.js) paints the clothes, [riders.js](better-nachtbahn/riders.js) drives the computer riders, [light.js](better-nachtbahn/light.js) and [film.js](better-nachtbahn/film.js) make the light and the cameras, [presets.js](better-nachtbahn/presets.js) holds the presets, [replay.js](better-nachtbahn/replay.js) records and plays the ride, and [smooth.js](better-nachtbahn/smooth.js) stops the stutter with VSync off. [song.js](better-nachtbahn/song.js), [looks.js](better-nachtbahn/looks.js) and [friends.js](better-nachtbahn/friends.js) only do something with Plus. The sky pictures were made with a shader of my own.
+Everything is in the folder [better-nachtbahn-lite](better-nachtbahn-lite), as readable text. The ZIP holds exactly these files. [skies.js](better-nachtbahn-lite/skies.js) hangs up the skies, [outfits.js](better-nachtbahn-lite/outfits.js) paints the clothes, [riders.js](better-nachtbahn-lite/riders.js) drives the computer riders, [light.js](better-nachtbahn-lite/light.js) and [film.js](better-nachtbahn-lite/film.js) make the light and the cameras, [presets.js](better-nachtbahn-lite/presets.js) holds the presets, [replay.js](better-nachtbahn-lite/replay.js) records and plays the ride, and [smooth.js](better-nachtbahn-lite/smooth.js) stops the stutter with VSync off. [song.js](better-nachtbahn-lite/song.js), [looks.js](better-nachtbahn-lite/looks.js) and [friends.js](better-nachtbahn-lite/friends.js) only do something with the big mod. The sky pictures were made with a shader of my own.
 
 ## Licence
 

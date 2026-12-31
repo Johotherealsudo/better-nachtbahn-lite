@@ -1,5 +1,5 @@
-// Friends on the road, with Better Nachtbahn Plus. The connection is made outside of the game (F8, Friends); in here arrive only names and places.
-// Without Plus this file does nothing.
+// Friends on the road, with the big Better Nachtbahn. The connection is made outside of the game (F8, Friends); in here arrive only names and places.
+// Without it this file does nothing.
 export { friends, friendSettings }
 
 const plus = window.nbplus

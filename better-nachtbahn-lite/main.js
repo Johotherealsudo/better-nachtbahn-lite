@@ -9,7 +9,7 @@ import { replay } from './replay.js'
 import { song, songSettings } from './song.js'
 import { friends, friendSettings } from './friends.js'
 
-// Better Nachtbahn, by Johotherealsudo. MIT licence.
+// Better Nachtbahn Lite, by Johotherealsudo. MIT licence.
 // Power, grip, traffic and score stay exactly as the game has them.
 
 export default function (game, mod) {

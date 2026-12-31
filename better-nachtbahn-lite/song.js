@@ -1,6 +1,6 @@
 import looks from './looks.js'
 
-// The song of Better Nachtbahn Plus on the phone. Without Plus this file does nothing: a mod has no internet and plays no music from there.
+// The song of the big Better Nachtbahn on the phone. Without it this file does nothing: a mod has no internet and plays no music from there.
 const plus = window.nbplus
 const LAYOUTS = { 'Cover': 'cover', 'Full cover': 'full', 'Record': 'record', 'Big text': 'text', 'Map and song': 'map', 'Map only': 'off' }
 const COLOURS = { 'From the cover': 'auto', 'Orange': 'orange', 'Red': 'red', 'Yellow': 'yellow', 'Green': 'green', 'Blue': 'blue', 'Purple': 'purple', 'Pink': 'pink', 'White': 'white' }

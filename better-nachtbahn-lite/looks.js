@@ -1,6 +1,6 @@
 export default looks
 
-// The song on the phone. Made from phone.js of Better Nachtbahn Plus.
+// The song on the phone. Made from phone.js of the big Better Nachtbahn.
 function looks(NB) {
   const W = 1024,
     H = 462,
