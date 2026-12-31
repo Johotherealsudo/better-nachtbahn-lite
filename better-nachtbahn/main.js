@@ -2,6 +2,10 @@ import { skies, skyNames } from './skies.js'
 import { outfits, outfitNames, patternNames } from './outfits.js'
 import { riders, levelNames } from './riders.js'
 import { smooth } from './smooth.js'
+import { film, cameraNames } from './film.js'
+import { light, lightNames } from './light.js'
+import { presets, presetNames } from './presets.js'
+import { replay } from './replay.js'
 import { song, songSettings } from './song.js'
 import { friends, friendSettings } from './friends.js'
 
@@ -23,6 +27,9 @@ export default function (game, mod) {
 
   const share = about => ({ slider: [0, 200, 10], value: 100, unit: '%', about })
   const set = mod.settings({
+    preset: { name: 'Preset', choice: presetNames, value: 'Better Nachtbahn', about: 'Sets light, camera, sky, trees and speed together. Change one yourself and it becomes My own.' },
+    light: { name: 'Real light', choice: lightNames, value: 'Original', about: 'Sun, long shadows and a road that mirrors. Costs frames per second.' },
+    camera: { name: 'Camera', choice: cameraNames, value: 'Off', about: 'What the ride looks as if it was filmed with.' },
     feel: { name: 'Speed feel', slider: [0, 150, 5], value: 100, unit: '%', about: 'All of the next four together. It starts at 100 km/h and is full at 300.' },
     view: { name: 'Wider view', ...share('How far the view opens up at speed.') },
     blur: { name: 'Speed blur', ...share('How much longer the picture smears at speed.') },
@@ -33,7 +40,13 @@ export default function (game, mod) {
     nightSky: { name: 'Sky by night', choice: skyNames, value: 'Original' },
     plants: { name: 'More trees', slider: [100, 300, 25], value: 100, unit: '%', about: 'Thicker woods. Open fields stay open.' },
     look: { name: 'Colours', choice: Object.keys(LOOKS), value: 'Original' },
-    rideCam: { name: 'Ride cam on and off', key: 'KeyU', about: 'Films like a camera on the helmet: leans fully into every bend, with dark corners.' },
+    rideCam: { name: 'Ride cam on and off', key: 'KeyU', about: 'Films like a small camera above the tank: wide, shaking, and it leans into every bend.' },
+    ride: { name: 'Ride cam', switch: false, about: 'A small wide camera above the tank. The bike rides as before.' },
+    rideLens: { name: 'Ride cam: lens', ...share('Wide and bent, with darker corners.') },
+    rideDeep: { name: 'Ride cam: deeper lean', ...share('How much deeper the bike leans in the picture.') },
+    rideBlur: { name: 'Ride cam: long exposure', ...share('How far cars, trees and road smear.') },
+    rideShake: { name: 'Ride cam: engine shake', ...share('How much the engine shakes the camera.') },
+    replay: { name: 'Replay', key: 'KeyZ', about: 'Plays the last two minutes of a free ride. Works while riding and in the pause menu.' },
     corners: { name: 'Dark corners', slider: [0, 100, 5], value: 0, unit: '%', about: 'Darker towards the corners, as with a real lens.' },
     outfit: { name: 'Outfit', choice: outfitNames, value: 'Original', about: 'Sleeves and gloves. The next five count for Own colours.' },
     pattern: { name: 'Own pattern', choice: patternNames, value: 'Racing' },
@@ -57,8 +70,7 @@ export default function (game, mod) {
   let time = 0
   let feel = 0      // follows strength() softly, so that a jump in speed is no jump in the picture
   let tilt = 0
-  let rideCam = false
-  const dark = () => Math.max(set.corners, rideCam ? 60 : 0)
+  let ride = 0      // the ride cam: 0 off, 1 on, in between for a moment while it is switched
   const FORWARD = new game.three.Vector3(0, 0, 1)
   const turn = new game.three.Quaternion()
   const tremble = new game.three.Euler()
@@ -68,13 +80,20 @@ export default function (game, mod) {
     const riding = game.riding
     time += dt
     feel += ((riding ? strength() : 0) - feel) * soft
-    tilt += ((riding ? game.bike.lean * (rideCam ? 1 : set.lean / 100) * 0.5 : 0) - tilt) * soft
+    ride = Math.min(1, Math.max(0, ride + (set.ride ? dt : -dt) / 0.45))
+    tilt += ((riding ? game.bike.lean * Math.max(ride, set.lean / 100) * 0.5 : 0) - tilt) * soft
   })
 
   // ---- the camera: wider with speed, tilted in a bend, trembling a little
   game.on('camera', camera => {
-    if (feel < 0.001 && Math.abs(tilt) < 0.01) return
-    camera.fov += 13 * feel * set.view / 100
+    if (film_.on && !film_.saddle) {
+      camera.fov = film_.fov()
+      return camera.updateProjectionMatrix()
+    }
+    const riding = game.riding
+    const degrees = filmed.fov()
+    const lens = riding ? Math.max(7 * ride * set.rideLens / 100, degrees, 0) + Math.min(0, degrees) : 0
+    camera.fov += 13 * feel * set.view / 100 + lens
     camera.updateProjectionMatrix()
     camera.quaternion.multiply(turn.setFromAxisAngle(FORWARD, -tilt * Math.PI / 180))
     const much = 0.0011 * feel * set.shake / 100 * shaking()
@@ -84,6 +103,23 @@ export default function (game, mod) {
       much * (Math.sin(time * 97 + 2) + 0.5 * Math.sin(time * 149))
     )
     camera.quaternion.multiply(turn.setFromEuler(tremble))
+    if (!riding) return
+    // the engine shakes the ride cam, the body of the rider sways the chosen camera
+    const calm = shaking()
+    const engine = a => ride * set.rideShake / 100 * calm * [0.0021, 0.0013, 0.0026][a] * (0.35 + 0.65 * Math.min(1, game.bike.speed / 70)) *
+      (Math.sin(time * [131, 97, 113][a] + a) * 0.55 + Math.sin(time * [211, 167, 187][a]) * 0.3 + Math.sin(time * [23, 17, 29][a] + 2 * a) * 0.5)
+    tremble.set(engine(0) + calm * filmed.sway(time, 0) + 0.03 * ride, engine(1) + calm * filmed.sway(time, 1), engine(2) + calm * filmed.sway(time, 2))
+    camera.quaternion.multiply(turn.setFromEuler(tremble))
+    // it sits a little higher and further back than the eyes
+    if (ride) camera.position.add(back.set(0, 0.13 * ride, 0.24 * ride).applyQuaternion(camera.quaternion))
+  })
+  const back = new game.three.Vector3()
+
+  // the ride cam shows the bike leaning deeper than it does
+  game.change('chain.bikeOn', old => (bike, ...rest) => {
+    const place = old(bike, ...rest)
+    if (ride && bike.lean) place[5] -= game.get('chain.soft')(bike.lean) * 0.2 * ride * set.rideDeep / 100
+    return place
   })
 
   // Somebody who has turned "Camera shake" down in Settings gets no trembling from here either.
@@ -95,7 +131,10 @@ export default function (game, mod) {
   const longer = new game.three.Vector3()
   // On the one object that draws, not on its class: the game itself sits on the class and would report two mods in conflict.
   game.change('main.post.render', () => function (scene, camera, turned, moved, ...rest) {
-    if (feel > 0.001) moved = longer.copy(moved).multiplyScalar(1 + 1.1 * feel * set.blur / 100)
+    const outside = film_.on && !film_.saddle
+    const more = outside ? 0 : 1.1 * feel * set.blur / 100 + 1.5 * ride * set.rideBlur / 100 * Math.min(1, game.bike.speed / 40)
+    if (more > 0.001) moved = longer.copy(moved).multiplyScalar(1 + more)
+    if (set.light !== 'Original') lit.begin(camera, rest[2])
     return Object.getPrototypeOf(this).render.call(this, scene, camera, turned, moved, ...rest)
   })
 
@@ -112,7 +151,7 @@ export default function (game, mod) {
 
   function paint() {
     const look = LOOKS[set.look]
-    const corners = dark() / 100
+    const corners = set.corners / 100
     if (!look && !corners) return game.screen.filter('')
     const lines = []
     if (look) lines.push(
@@ -131,18 +170,21 @@ export default function (game, mod) {
   let trees = 100
   game.on('key', code => {
     if (code !== set.rideCam) return
-    rideCam = !rideCam
-    game.screen.say(rideCam ? 'Ride cam on' : 'Ride cam off')
+    set.ride = !set.ride
+    game.screen.say(set.ride ? 'Ride cam on' : 'Ride cam off')
   })
   game.on('before', () => {
-    const wish = set.look + dark()
+    const wish = set.look + set.corners
     if (wish !== painted) { painted = wish; paint() }
     if (set.plants !== trees) { trees = set.plants; game.tune({ trees: trees / 100 }) }
   })
 
+  const filmed = film(game, mod, set, { lens: () => ride * set.rideLens / 100 })
+  const lit = light(game, mod, set)
   skies(game, set)
   outfits(game, mod, set)
-  riders(game, set)
+  const film_ = replay(game, mod, set, riders(game, set))
+  presets(game, mod, set)
   smooth(game, mod)
   song(game, set)
   friends(game, set)

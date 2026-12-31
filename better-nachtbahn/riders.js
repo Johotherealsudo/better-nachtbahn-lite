@@ -188,24 +188,61 @@ class Rider {
   }
 }
 
+// a limb is a row of rings [x, y, z, width, height]: two more between each pair, on a soft curve
+function soften(rings) {
+  const all = rings.map(r => [r[0], r[1], r[2], r[3], r[4] ?? r[3]])
+  const out = []
+  for (let i = 0; i < all.length - 1; i++) {
+    const [a, b, c, d] = [all[Math.max(0, i - 1)], all[i], all[i + 1], all[Math.min(all.length - 1, i + 2)]]
+    for (const t of [0, 1 / 3, 2 / 3]) {
+      out.push(b.map((v, k) => v + 0.5 * t * (c[k] - a[k] + t * (2 * a[k] - 5 * v + 4 * c[k] - d[k] + t * (3 * (v - c[k]) + d[k] - a[k])))))
+    }
+  }
+  return [...out, all.at(-1)]
+}
+
 function riders(game, set) {
   const { Group } = game.three
   const list = LOOKS.map(([name, colour], number) => new Rider(number, name, colour))
   let race = null
 
+  // a bike with a rider, smoother than the game builds it for its time trials
+  function figure(colour) {
+    const tube = game.get('trialview.tube')
+    const lean = new Group()
+    let bike
+    try {
+      game.set('trialview.tube', (rings, name, n) => tube(soften(rings), name, Math.max(20, n || 0)))
+      bike = game.bike.outside({ colour, rider: true })
+      lean.add(bike)
+    } finally {
+      game.set('trialview.tube', tube)
+    }
+    lean.traverse(mesh => { if (mesh.isMesh) mesh.material.side = 2 })
+    const place = new Group()
+    place.add(lean)
+    // the numbers its light and its blur are made from: one set for the bike and the place it stands on
+    const own = place.userData.own = bike.userData.own
+    const road = game.road.put(place, { way: game.bike.way, side: 0, height: 0 })
+    // told how fast it is, so that it does not smear like the road beside it
+    const speed = v => {
+      const mine = Math.max(1, game.bike.speed)
+      if (own) own.move.value = Math.min(1, Math.max(0.05, Math.abs(mine - v) / mine))
+    }
+    return { road, lean, speed }
+  }
+
   // the model is made when a rider is first needed
   function body(rider) {
     if (rider.body) return rider.body
-    const lean = new Group()
-    lean.add(game.bike.outside({ colour: rider.colour, rider: true }))
-    const place = new Group()
-    place.add(lean)
-    rider.lying = lean
-    rider.body = game.road.put(place, { way: rider.s, side: rider.u, height: 0 })
-    return rider.body
+    const made = figure(rider.colour)
+    rider.lying = made.lean
+    rider.speed = made.speed
+    return rider.body = made.road
   }
 
-  function show(rider) {
+  // slow: how much slower than in truth, for the blur in a replay
+  function show(rider, slow = 1) {
     if (!rider.on && !rider.body) return
     const at = body(rider)
     at.shown = rider.on
@@ -213,6 +250,7 @@ function riders(game, set) {
     at.side = rider.u
     at.turn = -Math.atan2(rider.vu, Math.max(rider.v, 5)) * 57.3
     rider.lying.rotation.z = -rider.lean
+    rider.speed(rider.v * slow)
   }
 
   // one step for everybody who rides. goal(rider, number) is the speed it would like
@@ -289,4 +327,6 @@ function riders(game, set) {
       for (const rider of list) { rider.on = false; show(rider) }
     }
   })
+
+  return { list, show, figure }
 }
