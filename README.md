@@ -12,7 +12,7 @@ It is a normal mod for the game's own mod loader: one ZIP, no installer, no chan
 
 You need the full game, from [its own page](https://motatodev.itch.io/nachtbahn). The mod is free.
 
-1. Download **[better-nachtbahn-lite-3.5.1.zip](https://github.com/Johotherealsudo/better-nachtbahn-lite/releases/download/v3.5.1/better-nachtbahn-lite-3.5.1.zip)**. Do not unpack it.
+1. Download **[better-nachtbahn-lite-4.0.0.zip](https://github.com/Johotherealsudo/better-nachtbahn-lite/releases/download/v4.0.0/better-nachtbahn-lite-4.0.0.zip)**. Do not unpack it.
 2. In the game open **Settings, Mods, Your mods** and drop the ZIP on the page.
 3. Switch the mod on and click **Start modded**.
 
@@ -38,7 +38,7 @@ While riding, **G** opens the mod menu with all settings. To remove the mod, swi
 - **Computer riders**: up to three ride with you in a free ride, in four levels from Easy to Insane.
 - **Race**: press **G**, tab **Modes**, **Race**. Three computer riders, a countdown, and 2 to 20 km through the traffic.
 - **More trees**: thicker woods.
-- **Lyrics on the road**: the words of your song stand over the road as 3D letters, in thirteen looks. Only together with the big [Better Nachtbahn](https://github.com/Johotherealsudo/better-nachtbahn) 4.9 or newer, because a mod has no internet: press **F8**, **Lyrics**, and switch them on there.
+- **Lyrics on the road**: the words of your song stand over the road as 3D letters, in thirteen looks. Only together with the big [Better Nachtbahn](https://github.com/Johotherealsudo/better-nachtbahn) 4.9 or newer, because a mod has no internet: press **F8**, **Lyrics**, and switch them on there. With 5.0 also remixes and songs without lyrics online have words.
 
 ![At the start line of a race](docs/race.jpg)
 

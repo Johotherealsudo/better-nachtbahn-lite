@@ -36,7 +36,9 @@ export function words(game, set, film, tint) {
   })
   plus.onWords(x => {
     news = x
-    NB.lyr.again()
+    // new times for the song that plays already: the words on the road stay
+    if (x && x.text && NB.lyr.list.length) NB.lyr.swap(x)
+    else NB.lyr.again()
   })
 
   const at = (way, side) => game.get('road.place')(way, side, 0)

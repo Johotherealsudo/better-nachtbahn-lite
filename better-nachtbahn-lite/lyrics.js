@@ -92,8 +92,31 @@ export function lyrics(NB) {
     });
     return out;
   }
+  // The times of a song changed while it plays: where to go on in the new list. What was shown a moment ago does not come again,
+  // and a line that is now earlier than thought is not left out. old: the list until now, at: its next piece, p: the place in the song, early: as in tick
+  function goOn(old, at, list, p, early) {
+    const was = old[at - 1],
+      whole = (l, n) => l.filter(x => x.line == n),
+      say = l => l.map(x => x.text).join(' '),
+      count = l => l.reduce((n, x) => n + x.words.length, 0);
+    let from = -1;
+    if (was && was.t > p - 10) {
+      const line = whole(old, was.line),
+        text = say(line),
+        done = count(line.filter(x => x.k <= was.k)),
+        same = list
+          .filter(x => !x.k && Math.abs(x.t - line[0].t) < 6 && say(whole(list, x.line)) == text)
+          .sort((a, b) => Math.abs(a.t - line[0].t) - Math.abs(b.t - line[0].t))[0];
+      if (same) {
+        from = list.indexOf(same);
+        for (let n = 0; list[from]?.line == same.line && n < done; from++) n += list[from].words.length;
+      }
+    }
+    const i = list.findIndex((x, n) => (from < 0 ? x.t > p + early : n >= from && x.t > p - 0.8));
+    return i < 0 ? list.length : i;
+  }
   // ---- the song now ----
-  const lyr = (NB.lyr = { parse, pieces, state: 'off', exact: false, list: [], at: 0 });
+  const lyr = (NB.lyr = { parse, pieces, goOn, state: 'off', exact: false, list: [], at: 0 });
   let key = '',
     blocks = [],
     last = -1,
@@ -109,6 +132,22 @@ export function lyrics(NB) {
   lyr.pos = pos;
   lyr.blocks = () => blocks;
   lyr.again = () => (key = '');
+  // better times for the song that plays: the pieces on the road stay, the next ones come by the new clock. {title, artist, state, text, ear}
+  lyr.swap = x => {
+    lyr.ear = x.ear || '';
+    const s = NB.now;
+    if (!key || !s || x.title != s.title || x.artist != s.artist) return;
+    if (!x.text) {
+      if (!lyr.list.length && x.state != 'asking') lyr.state = x.state;
+      return;
+    }
+    const lines = parse(x.text);
+    lyr.state = 'there';
+    lyr.exact = lines.filter(l => l.words).length > lines.length / 2;
+    const list = pieces(lines);
+    lyr.at = goOn(lyr.list, lyr.at, list, pos(), EARLY);
+    lyr.list = list;
+  };
   async function song() {
     const s = NB.now,
       k = s && on() ? JSON.stringify([s.title, s.artist, Math.round(s.dur)]) : '';
@@ -138,6 +177,9 @@ export function lyrics(NB) {
       : {
           asking: ' Looking for the words of this song…',
           none: ' There are no timed words for this song.',
+          remix: ' This is a remix: with "listen along" the words of the original are laid on it.',
+          write: ' This song has no words online. The speech model writes them down: on SoundCloud they come after a few seconds, with Spotify the next time it plays.',
+          learn: ' The words of this song have no times. With "listen along" they are found while it plays.',
           failed: ' No answer from lrclib.net, it is tried again.',
           there: lyr.exact ? ' This song has a time for every word.' : ' This song has a time for every line, the words in between are estimated.',
         }[lyr.state] || '';
@@ -276,8 +318,11 @@ export function lyrics(NB) {
     shown = false,
     laid = false; // the letters of all pieces lie in the buffers
   // o: the eye in the world, me: the bike on its road
+  let hears = false;
   lyr.frame = (o, me, hidden) => {
     song();
+    const ear = !!on() && NB.G.nbLyrE == 'on';
+    if (ear != hears) NB.ear?.((hears = ear));
     shown = !!(!hidden && on() && NB.riding() && lyr.list.length && NB.now);
     if (!shown) {
       if (!NB.riding()) {
@@ -494,8 +539,25 @@ void main(){vec2 o=vec2(0.);
       o: () => [['off', 'Off'], ...pick(LOOK)],
       d: e =>
         e == 'off'
-          ? 'The words of your song stand over the road in time with the music. While it is on, title, artist and length of the song are sent to lrclib.net, a free service for lyrics.'
-          : 'The words come from lrclib.net, which gets title, artist and length of the song.' + lyr.note(),
+          ? 'The words of your song stand over the road in time with the music. While it is on, title, artist and length of the song are sent to lrclib.net and, when it has no words, to lrcmux.dev, free services for lyrics. Some words come from the AMLL database on GitHub.'
+          : 'The words come from lrclib.net or lrcmux.dev, which get title, artist and length of the song, and from the AMLL database on GitHub.' + lyr.note(),
+    },
+    {
+      k: 'nbLyrE',
+      t: 'pick',
+      n: 'Lyrics, listen along',
+      if: () => !!on(),
+      o: () => [['off', 'Off'], ['on', 'On']],
+      d: e =>
+        e != 'on'
+          ? 'For remixes, wrong times and songs without words online: a speech model on your PC hears the song. Pick a small or a big one in Music (F8), Lyrics models.'
+          : /^loading/.test(lyr.ear || '')
+            ? 'The speech model is ' + lyr.ear + '.'
+            : lyr.ear == 'failed'
+              ? 'The speech model could not be loaded. Switch it off and on again.'
+              : lyr.ear == 'gpu'
+                ? 'This graphics card cannot run the model Max. Pick another one in Music (F8), Lyrics models.'
+                : 'Hears SoundCloud and the Spotify app, nothing else. The sound stays on your PC and is not kept, only the words and times found are.',
     },
     { k: 'nbLyrM', t: 'pick', n: 'Lyrics, movement', if: () => !!on(), o: () => pick(MOVE), d: () => 'How the letters come and go.' },
     { k: 'nbLyrP', t: 'pick', n: 'Lyrics, place', if: () => !!on(), o: () => pick(PLACE), d: () => 'Where the words stand.' },
