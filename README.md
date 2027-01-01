@@ -1,6 +1,6 @@
 # Better Nachtbahn Lite
 
-An unofficial mod for [NACHTBAHN](https://motatodev.itch.io/nachtbahn) by MotatoDev, made for version 1.7.1. Speed feels fast, the camera leans along, there are new skies and outfits, and you can race against computer riders.
+An unofficial mod for [NACHTBAHN](https://motatodev.itch.io/nachtbahn) by MotatoDev, made for version 1.8.0. Speed feels fast, the camera leans along, there are new skies and outfits, and you can race against computer riders.
 
 **New name since 31 December 2026:** this mod was called Better Nachtbahn. That is now the name of [the big mod](https://github.com/Johotherealsudo/better-nachtbahn) with music and friends, before called Plus.
 
@@ -12,7 +12,7 @@ It is a normal mod for the game's own mod loader: one ZIP, no installer, no chan
 
 You need the full game, from [its own page](https://motatodev.itch.io/nachtbahn). The mod is free.
 
-1. Download **[better-nachtbahn-lite-4.0.0.zip](https://github.com/Johotherealsudo/better-nachtbahn-lite/releases/download/v4.0.0/better-nachtbahn-lite-4.0.0.zip)**. Do not unpack it.
+1. Download **[better-nachtbahn-lite-4.1.0.zip](https://github.com/Johotherealsudo/better-nachtbahn-lite/releases/download/v4.1.0/better-nachtbahn-lite-4.1.0.zip)**. Do not unpack it.
 2. In the game open **Settings, Mods, Your mods** and drop the ZIP on the page.
 3. Switch the mod on and click **Start modded**.
 

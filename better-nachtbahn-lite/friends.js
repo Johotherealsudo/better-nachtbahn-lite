@@ -10,7 +10,7 @@ const RIDES = 1, BRAKES = 2
 
 const friendSettings = on ? {
   friendNames: { name: 'Names of friends', switch: true, value: true, about: 'Over the bikes of friends and in the corner. A ride with friends starts with F8, Friends.' },
-  friendGo: { name: 'Go to a friend', key: 'KeyX', about: 'Puts you on the road close behind the next friend.' }
+  friendGo: { name: 'Go to a friend', key: 'KeyY', about: 'Puts you on the road close behind the next friend.' }
 } : {}
 
 function friends(game, set) {
