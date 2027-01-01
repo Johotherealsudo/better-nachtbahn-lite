@@ -147,7 +147,7 @@ export function lyrics(NB) {
     COLS = 21,
     ROWS = 16,
     MAX = 260,
-    DEEP = 12,
+    DEEP = 24, // layers of one letter: fewer show as steps when it flies past the eye
     BLOCKS = 16,
     canvas = typeof document == 'undefined' ? null : document.createElement('canvas');
   let glyphs = new Map(),
@@ -293,7 +293,7 @@ float h(float n){return fract(sin(n)*43758.5453);}
 mat3 turn(vec3 a,float t){float c=cos(t),s=sin(t);vec3 q=a*(1.-c);return mat3(q.x*a.x+c,q.x*a.y+s*a.z,q.x*a.z-s*a.y,q.y*a.x-s*a.z,q.y*a.y+c,q.y*a.z+s*a.x,q.z*a.x+s*a.y,q.z*a.y-s*a.x,q.z*a.z+c);}
 void main(){int i=int(who.x+.5);vec4 b=B[i],d=D[i],e=E[i];float size=d.x,born=now-d.y-at.w,gone=d.w>0.?now-d.w:0.,seed=who.y*7.3+e.z,m=e.x;
   float in_=clamp(born/(m>2.5?.03:.2),0.,1.);in_=1.-pow(1.-in_,3.);
-  vec3 p=vec3(position.xy*vec2(at.z,1.),(position.z-5.5)*.021),r=vec3(h(seed),h(seed+3.1),h(seed+8.7))*2.-1.;
+  vec3 p=vec3(position.xy*vec2(at.z,1.),(position.z-11.5)*.0105),r=vec3(h(seed),h(seed+3.1),h(seed+8.7))*2.-1.;
   // 0: every letter unfolds from the edge below, 1: it drops from the sky, 2: it swings in, 3: it is typed
   if(m<.5){float a=(1.-in_)*1.9;p.y+=.5;p.yz=mat2(cos(a),sin(a),-sin(a),cos(a))*p.yz;p.y-=.5;p*=mix(.55,1.,in_);}
   else if(m<1.5){float s=exp(-max(born-.2,0.)*9.)*sin(max(born-.2,0.)*30.)*.16;p.xy*=vec2(1.+s,1.-s);p*=mix(1.7,1.,in_);}
@@ -302,15 +302,15 @@ void main(){int i=int(who.x+.5);vec4 b=B[i],d=D[i],e=E[i];float size=d.x,born=no
   p.xy+=at.xy;if(m>.5&&m<1.5)p.y+=(1.-in_)*2.2;
   if(m>1.5&&m<2.5)p.y+=sin(now*3.2-at.x*1.6)*.09*in_;
   p*=size;
-  if(gone>0.){float g=1.-exp(-gone*1.6);
-    if(m<.5){p+=vec3(r.x*9.+sign(e.w)*2.,r.y*4.+2.5,r.z*7.)*g;p.y-=1.6*gone*gone;}
-    else if(m<1.5){p.xz+=r.xz*vec2(3.,5.)*g;p.y=max(p.y+(1.+r.y)*2.*gone-13.*gone*gone,.35*size-b.y+e.y+.2*size*abs(sin(gone*9.+seed))*exp(-gone*3.));}
+  if(gone>0.){float g=1.-exp(-gone*1.6),ground=.15*size-b.y+e.y; // the whole letter stops at the road, not each of its points, or it would be pressed flat
+    if(m<.5){p+=vec3(r.x*9.+sign(e.w)*2.,0.,r.z*7.)*g;p.y+=max((r.y*4.+2.5)*g-1.6*gone*gone,ground);}
+    else if(m<1.5){p.xz+=r.xz*vec2(3.,5.)*g;p.y+=max((1.+r.y)*2.*gone-13.*gone*gone,ground+.2*size*abs(sin(gone*9.+seed))*exp(-gone*3.));}
     else if(m<2.5){float f=max(0.,gone-.05*who.y);p+=vec3((e.w>0.?-1.:1.)*(14.*f*f+3.*f),2.5*f+sin(f*7.+seed)*.8,r.z*3.*f);}}
   vec3 right=vec3(cos(b.w),0.,sin(b.w)),fwd=vec3(sin(b.w),0.,-cos(b.w));float t=e.w;vec3 rr=right*cos(t)+fwd*sin(t),ff=fwd*cos(t)-right*sin(t);
   vec3 w=b.xyz+rr*p.x+vec3(0.,p.y,0.)+ff*p.z;gl_Position=P*V*vec4(w,1.);
   float out_=m>2.5?1.-smoothstep(0.,.18,gone):1.-smoothstep(1.1,2.1,gone);
   v=uvs.xy+(position.xy*vec2(1.,-1.)+.5)*uvs.zw;y=vec2(at.x+position.x*at.z,position.y+.5);k=vec4(clamp(born/.05,0.,1.)*out_,d.z>0.?smoothstep(0.,.3,now-d.z):0.,position.z,in_);}`;
-  const FRAG = `precision highp float;uniform sampler2D t,tD;uniform vec2 res;uniform vec3 top,low,edge,fresh;uniform float gain,day,now,fx;varying vec2 v;varying vec4 k;varying vec2 y;
+  const FRAG = `precision highp float;uniform sampler2D t,tD;uniform vec2 res,far;uniform vec3 top,low,edge,fresh;uniform float gain,day,now,fx;varying vec2 v;varying vec4 k;varying vec2 y;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
 vec3 face(){float s=smoothstep(.28,.8,y.y);vec3 c=mix(low,top,s);
@@ -326,7 +326,9 @@ vec3 face(){float s=smoothstep(.28,.8,y.y);vec3 c=mix(low,top,s);
 void main(){vec2 o=vec2(0.);
   if(fx>4.5){float b=floor(now*9.);if(h(vec2(b,1.))>.72)o.x=(h(vec2(floor(y.y*9.),b))-.5)*.012;}
   vec2 c=texture2D(t,v+o).rg;float l=0.,q=0.;if(fx>4.5){l=texture2D(t,v+o+vec2(.0022,0.)).r;q=texture2D(t,v+o-vec2(.0022,0.)).r;c.g=max(c.g,max(l,q));}
-  float a=smoothstep(.35,.6,c.g);if(a*k.x<.01)discard;if(gl_FragCoord.z>textureLod(tD,gl_FragCoord.xy/res,0.).r)discard;
+  float a=smoothstep(.35,.6,c.g);if(a*k.x<.01)discard;
+  // only the own bike, nearer than 1.5 m, covers the words. Trees, bridges and lorries are smeared by their speed and would cut letters off with hard edges
+  float d=textureLod(tD,gl_FragCoord.xy/res,0.).r;if(gl_FragCoord.z>d&&far.y/(d*2.-1.+far.x)<1.5)discard;
   float f=smoothstep(.35,.65,c.r);vec3 own=face(),rim=edge;if(fx>4.5)rim=mix(rim,vec3(1.,.02,.15),smoothstep(.35,.65,l)),rim=mix(rim,vec3(0.,.8,1.),smoothstep(.35,.65,q)*(1.-smoothstep(.35,.65,l)));
   vec3 front=mix(mix(rim,own,f),mix(mix(fresh*.8,vec3(.012),day),fresh,f),1.-k.y);
   // the sides are the darker colour of the face
@@ -374,6 +376,7 @@ void main(){vec2 o=vec2(0.);
         t: val(tex),
         tD: val(null),
         res: val(new V2()),
+        far: val(new V2()),
         top: val([0, 0, 0]),
         low: val([0, 0, 0]),
         edge: val([0, 0, 0]),
@@ -419,6 +422,12 @@ void main(){vec2 o=vec2(0.);
     const u = R.m.uniforms,
       { at, uvs, who } = R.g.attributes,
       now = stamp();
+    // after a jump along the road (a new start, the replay) the place of old letters may be gone
+    const near = blocks.filter(b => b.s == null || Math.abs(b.s - eye.s) < 250);
+    if (near.length != blocks.length) {
+      blocks = near;
+      laid = false;
+    }
     let n = 0;
     if (R.new) laid = R.new = false;
     blocks.forEach((b, i) => {
@@ -455,6 +464,7 @@ void main(){vec2 o=vec2(0.);
     u.now.value = now - R.start;
     u.tD.value = p.main.depthTexture;
     u.res.value.set(p.ow, p.oh);
+    u.far.value.set(cam.projectionMatrix.elements[10], cam.projectionMatrix.elements[14]);
     for (const k of ['top', 'low', 'edge', 'fresh']) u[k].value = style[k];
     const tint = style.cover && /^#[0-9a-f]{6}$/i.test(NB.tint?.() || '') && [1, 3, 5].map(i => (parseInt(NB.tint().slice(i, i + 2), 16) / 255) ** 2.2);
     if (tint) {
