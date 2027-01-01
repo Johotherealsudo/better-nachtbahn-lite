@@ -12,7 +12,7 @@ It is a normal mod for the game's own mod loader: one ZIP, no installer, no chan
 
 You need the full game, from [its own page](https://motatodev.itch.io/nachtbahn). The mod is free.
 
-1. Download **[better-nachtbahn-lite-3.4.2.zip](https://github.com/Johotherealsudo/better-nachtbahn-lite/releases/download/v3.4.2/better-nachtbahn-lite-3.4.2.zip)**. Do not unpack it.
+1. Download **[better-nachtbahn-lite-3.5.zip](https://github.com/Johotherealsudo/better-nachtbahn-lite/releases/download/v3.5/better-nachtbahn-lite-3.5.zip)**. Do not unpack it.
 2. In the game open **Settings, Mods, Your mods** and drop the ZIP on the page.
 3. Switch the mod on and click **Start modded**.
 
@@ -29,7 +29,7 @@ While riding, **G** opens the mod menu with all settings. To remove the mod, swi
 - **Preset codes**: press G, tab **Codes**, to send your preset to a friend as a text or to use one. Codes of the big Better Nachtbahn work too, and the other way round.
 - **Real light**: sun, long shadows and a road that mirrors, in two strengths. Off at first, because it costs frames per second.
 - **Cameras**: the ride looks as if it was filmed with an action camera, a body camera, a film camera or a phone.
-- **Replay**: press **Z** while riding or in the pause menu. The last two minutes of a free ride play again from seven cameras, with slow motion at close passes and falls.
+- **Replay**: press **Z** while riding or in the pause menu. The last two minutes of a free ride play again from seven cameras, with slow motion at close passes and falls. You see a real body on your own bike, in your outfit, wheelies included.
 - **Camera leans along** in bends, as far as you like.
 - **Ride cam**: press **U** while riding. A small wide camera above the tank, with sliders for lens, lean, blur and engine shake. The key can be changed.
 - **Eight skies** for dusk and for night, from Golden hour to Milky Way.
@@ -70,4 +70,4 @@ Everything is in the folder [better-nachtbahn-lite](better-nachtbahn-lite), as r
 
 ## Licence
 
-The mod is [MIT](LICENSE). NACHTBAHN belongs to MotatoDev, who has nothing to do with this mod.
+The mod is [MIT](LICENSE). The body of the rider seen from outside is from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT too, see [figure-license.txt](better-nachtbahn-lite/figure-license.txt). NACHTBAHN belongs to MotatoDev, who has nothing to do with this mod.

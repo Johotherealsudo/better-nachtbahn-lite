@@ -1,5 +1,6 @@
 // Friends on the road, with the big Better Nachtbahn. The connection is made outside of the game (F8, Friends); in here arrive only names and places.
 // Without it this file does nothing.
+import { figures } from './figure.js'
 export { friends, friendSettings }
 
 const plus = window.nbplus
@@ -15,6 +16,8 @@ const friendSettings = on ? {
 function friends(game, set) {
   if (!on) return
   const three = game.three
+  const { outside, tilt } = figures(game)
+  const state = game.get('main.S')
   const list = new Map()
   let online = false
   let sent = 0
@@ -24,7 +27,7 @@ function friends(game, set) {
   const now = () => performance.now()
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 
-  // [number, name, [way, side, speed, speed to the side, lean, flags], how old in ms]
+  // [number, name, [way, side, speed, speed to the side, lean, flags, wheelie], how old in ms]
   plus.onFriends(news => {
     if (!online && news) met = false
     online = !!news
@@ -32,7 +35,7 @@ function friends(game, set) {
     for (const [id, name, x, age] of news || []) {
       here.add(id)
       let f = list.get(id)
-      if (!f) list.set(id, f = { id, name, shown: false, at: -1e9, s: 0, u: 0, lean: 0 })
+      if (!f) list.set(id, f = { id, name, shown: false, at: -1e9, s: 0, u: 0, lean: 0, lift: 0 })
       if (x && now() - age > f.at) { f.x = x; f.at = now() - age }
     }
     for (const [id, f] of list) if (!here.has(id)) { if (f.body) f.body.remove(); list.delete(id) }
@@ -41,7 +44,7 @@ function friends(game, set) {
 
   function body(f) {
     f.lying = new three.Group()
-    f.lying.add(game.bike.outside({ colour: COLOURS[f.id - 1], rider: true }))
+    f.lying.add(outside({ colour: COLOURS[f.id - 1] }))
     const place = new three.Group()
     place.add(f.lying)
     return f.body = game.road.put(place, { way: f.s, side: f.u, height: 0 })
@@ -52,16 +55,17 @@ function friends(game, set) {
     const old = (now() - f.at) / 1000
     const rides = !!f.x && old < 4 && !!(f.x[5] & RIDES)
     if (rides) {
-      const [way, side, v, vu, lean] = f.x
+      const [way, side, v, vu, lean, , lift = 0] = f.x
       const s = way + v * Math.min(old, 0.6)
       const u = side + vu * Math.min(old, 0.15)
-      if (!f.shown || Math.abs(s - f.s) > 40) Object.assign(f, { s, u, lean })
+      if (!f.shown || Math.abs(s - f.s) > 40) Object.assign(f, { s, u, lean, lift })
       else {
         const k = 1 - Math.exp(-dt * 8)
         f.s += v * dt
         f.s += (s - f.s) * k
         f.u += (u - f.u) * k
         f.lean += (lean - f.lean) * k
+        f.lift += (lift - f.lift) * k
       }
     }
     f.shown = rides
@@ -72,7 +76,7 @@ function friends(game, set) {
     b.side = f.u
     if (!rides) return
     b.turn = -Math.atan2(f.x[3], Math.max(f.x[2], 5)) * 57.3
-    f.lying.rotation.z = -f.lean
+    tilt(f.lying, f.lean, f.lift)
   }
 
   // the name on the screen, over the head of the rider
@@ -130,7 +134,8 @@ function friends(game, set) {
     const bike = game.bike
     const turn = bike.turn / 57.3
     const flags = (game.riding && !bike.fallen ? RIDES : 0) | (bike.brake > 0.1 ? BRAKES : 0)
-    plus.me([bike.way, clamp(bike.side, -60, 60), clamp(bike.speed, 0, 400), clamp(bike.speed * Math.sin(turn), -60, 60), clamp(bike.lean / 57.3, -2, 2), flags])
+    plus.me([bike.way, clamp(bike.side, -60, 60), clamp(bike.speed, 0, 400), clamp(bike.speed * Math.sin(turn), -60, 60), clamp(bike.lean / 57.3, -2, 2), flags,
+      ...(plus.wheelies && state.lift > 0 ? [Math.min(1.6, state.lift)] : [])])
     if (now() - sent < 300) return
     sent = now()
     const all = [...list.values()]

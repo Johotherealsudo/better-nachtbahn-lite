@@ -1,5 +1,5 @@
 // Clothes for the rider: sleeves and gloves are painted here, onto the places the game keeps for pictures of clothes.
-export { outfits, outfitNames, patternNames }
+export { outfits, outfitNames, patternNames, clothesOf }
 
 const OUTFITS = {
   // pattern, sleeve, second colour, glove, second colour
@@ -13,6 +13,12 @@ const OUTFITS = {
 
 const outfitNames = ['Original', ...Object.keys(OUTFITS), 'Own colours']
 const patternNames = ['Plain', 'Stripes', 'Hoops', 'Camo', 'Racing']
+
+// the colours of jacket and gloves for the rider seen from outside
+function clothesOf(set) {
+  const o = set.outfit === 'Own colours' ? [0, set.sleeve, 0, set.glove] : OUTFITS[set.outfit]
+  return o ? { jacket: o[1], glove: o[3] } : null
+}
 
 // always the same dice, so that a pattern looks the same after every start
 function dice(seed) {

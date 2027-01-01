@@ -1,5 +1,6 @@
 // Replay: the last two minutes of a free ride are remembered, with every car on the road. The key plays them from cameras
 // beside the road and from the saddle, with slow motion at close passes and falls. Afterwards the ride waits in the pause menu.
+import { clothesOf } from './outfits.js'
 export { replay }
 
 const KEEP = 120        // seconds
@@ -241,15 +242,22 @@ function replay(game, mod, set, others) {
 
   // ---- the bike as others see it
   let body = null
+  let made = ''
   function show(yes) {
-    if (yes && !body) body = others.figure(set.outfit === 'Original' ? '#2a2d33' : '#c21a1a')
+    // made anew when the bike or the clothes are others than last time
+    const look = yes && { ...others.mine(), clothes: clothesOf(set) }
+    if (yes && JSON.stringify(look) !== made) {
+      if (body) body.road.remove()
+      body = others.figure(look)
+      made = JSON.stringify(look)
+    }
     if (!body) return
     body.road.shown = yes
     if (!yes) return
     body.road.way = rider.s
     body.road.side = rider.u
     body.road.turn = -Math.atan2(rider.vu, Math.max(rider.v, 5)) * 57.3
-    body.lean.rotation.set(rider.lift, 0, -rider.lean)
+    others.tilt(body.lean, rider.lean, rider.lift)
     body.speed(rider.v * rider.slow)
   }
 

@@ -1,6 +1,7 @@
 // Computer riders: up to three of them, around you in a free ride, and against you in the game mode "Race".
 // Each one looks five seconds ahead along every way past the cars and takes the best. They never touch the traffic
 // and you cannot fall because of them.
+import { figures } from './figure.js'
 export { riders, levelNames }
 
 const LEVELS = {
@@ -11,7 +12,7 @@ const LEVELS = {
 }
 const levelNames = Object.keys(LEVELS)
 
-const LOOKS = [['Nova', '#c21a1a'], ['Kilo', '#1f55d6'], ['Juna', '#a8e82c']]
+const LOOKS = [['Nova', '#c21a1a', 'eifel'], ['Kilo', '#1f55d6', 'solling'], ['Juna', '#a8e82c', 'deister']]
 const LANE = 3.75
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 // metres per second squared at full throttle, measured on the player's own bike
@@ -188,37 +189,18 @@ class Rider {
   }
 }
 
-// a limb is a row of rings [x, y, z, width, height]: two more between each pair, on a soft curve
-function soften(rings) {
-  const all = rings.map(r => [r[0], r[1], r[2], r[3], r[4] ?? r[3]])
-  const out = []
-  for (let i = 0; i < all.length - 1; i++) {
-    const [a, b, c, d] = [all[Math.max(0, i - 1)], all[i], all[i + 1], all[Math.min(all.length - 1, i + 2)]]
-    for (const t of [0, 1 / 3, 2 / 3]) {
-      out.push(b.map((v, k) => v + 0.5 * t * (c[k] - a[k] + t * (2 * a[k] - 5 * v + 4 * c[k] - d[k] + t * (3 * (v - c[k]) + d[k] - a[k])))))
-    }
-  }
-  return [...out, all.at(-1)]
-}
-
 function riders(game, set) {
   const { Group } = game.three
-  const list = LOOKS.map(([name, colour], number) => new Rider(number, name, colour))
+  const list = LOOKS.map(([name, colour, like], number) => Object.assign(new Rider(number, name, colour), { like }))
   let race = null
 
-  // a bike with a rider, smoother than the game builds it for its time trials
-  function figure(colour) {
-    const tube = game.get('trialview.tube')
+  const { outside, mine, tilt } = figures(game)
+
+  // a bike with a rider on the road
+  function figure(how) {
     const lean = new Group()
-    let bike
-    try {
-      game.set('trialview.tube', (rings, name, n) => tube(soften(rings), name, Math.max(20, n || 0)))
-      bike = game.bike.outside({ colour, rider: true })
-      lean.add(bike)
-    } finally {
-      game.set('trialview.tube', tube)
-    }
-    lean.traverse(mesh => { if (mesh.isMesh) mesh.material.side = 2 })
+    const bike = outside(how)
+    lean.add(bike)
     const place = new Group()
     place.add(lean)
     // the numbers its light and its blur are made from: one set for the bike and the place it stands on
@@ -235,7 +217,7 @@ function riders(game, set) {
   // the model is made when a rider is first needed
   function body(rider) {
     if (rider.body) return rider.body
-    const made = figure(rider.colour)
+    const made = figure({ colour: rider.colour, like: rider.like })
     rider.lying = made.lean
     rider.speed = made.speed
     return rider.body = made.road
@@ -249,7 +231,7 @@ function riders(game, set) {
     at.way = rider.s
     at.side = rider.u
     at.turn = -Math.atan2(rider.vu, Math.max(rider.v, 5)) * 57.3
-    rider.lying.rotation.z = -rider.lean
+    tilt(rider.lying, rider.lean)
     rider.speed(rider.v * slow)
   }
 
@@ -328,5 +310,5 @@ function riders(game, set) {
     }
   })
 
-  return { list, show, figure }
+  return { list, show, figure, mine, tilt }
 }
